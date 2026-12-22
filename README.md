@@ -1,27 +1,79 @@
-# FoodApp
+# Food App
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 14.2.6.
+A recipe app built with Angular. Browse meals from [TheMealDB](https://www.themealdb.com), and keep your own recipes in a separate Spring Boot backend, [food-api](https://github.com/gennadiySinigur/food-api).
 
-## Development server
+## Features
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- Browse meal categories, the meals in each one, and full recipe details
+- Add, edit and delete your own recipes, with any number of ingredients
+- Log in with Auth0; the My Recipes page requires it
+- Confirm before deleting: the page is blocked until you answer
 
-## Code scaffolding
+## Stack
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Angular 14, TypeScript 4.7, RxJS 7, Reactive Forms, Auth0 Angular SDK, SCSS
 
-## Build
+## How it fits together
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+```mermaid
+flowchart LR
+  App[food-app-angular<br/>localhost:4200] -->|categories, meals| MealDB[TheMealDB API]
+  App -->|my recipes| API[food-api<br/>localhost:8080]
+  App -->|login| Auth0
+  API --> DB[(MySQL)]
+```
 
-## Running unit tests
+## Getting started
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+You need Node.js and npm. The dev build has been checked on Node.js 22.
 
-## Running end-to-end tests
+```bash
+git clone https://github.com/gennadiySinigur/food-app-angular.git
+cd food-app-angular
+npm ci
+npm start
+```
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+Open http://localhost:4200. Categories and meals work right away.
 
-## Further help
+For My Recipes, also start [food-api](https://github.com/gennadiySinigur/food-api#getting-started) on port 8080.
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+### Configuration
+
+| Setting | Where |
+| --- | --- |
+| TheMealDB and food-api addresses | `src/environments/environment.ts` |
+| Auth0 domain and client ID | `AuthModule.forRoot` in `src/app/app.module.ts` |
+
+To use your own Auth0 tenant, create a Single Page Application there and add `http://localhost:4200` to its allowed callback URLs, logout URLs and web origins.
+
+## Routes
+
+| Path | Page |
+| --- | --- |
+| `/categories` | Meal categories |
+| `/categories/:id` | Meals in a category |
+| `/categories/recipes/:id` | Meal details |
+| `/my-recipes` | Your recipes and the add form (login required) |
+| `/my-recipes/:id` | Your recipe, with edit and delete |
+| `/my-recipes/:id/update` | Edit form |
+
+## Project structure
+
+```
+src/app/
+  core/      home, about and auth pages, AuthGuard
+  recipes/   recipe pages, forms, models and API services
+  shared/    header, footer, toast, confirmation and UI blocking
+```
+
+## Implementation notes
+
+- `RecipesService` caches category and meal requests with `shareReplay`, so going back to a page does not have to repeat the request.
+- TheMealDB returns ingredients as numbered fields (`strIngredient1`, `strMeasure1` and so on). `TransformResponseDataService` turns them into a single list.
+- `ToastService`, `ConfirmationService` and `BlockUIService` work together to handle the delete confirmation.
+
+## Current limitations
+
+- Login protects only the `/my-recipes` page in the browser. The API does not check tokens, and recipes are not tied to a user.
+- The Home, About, Login and Registration pages are placeholders.
