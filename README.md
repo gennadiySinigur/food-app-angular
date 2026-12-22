@@ -1,5 +1,7 @@
 # Food App
 
+[![CI](https://github.com/gennadiySinigur/food-app-angular/actions/workflows/ci.yml/badge.svg)](https://github.com/gennadiySinigur/food-app-angular/actions/workflows/ci.yml)
+
 A recipe app built with Angular. Browse meals from [TheMealDB](https://www.themealdb.com), and keep your own recipes in a separate Spring Boot backend, [food-api](https://github.com/gennadiySinigur/food-api).
 
 ## Features
@@ -37,6 +39,13 @@ npm start
 Open http://localhost:4200. Categories and meals work right away.
 
 For My Recipes, also start [food-api](https://github.com/gennadiySinigur/food-api#getting-started) on port 8080.
+
+### Tests and build
+
+```bash
+npm test -- --watch=false --browsers=ChromeHeadless
+npm run build
+```
 
 ### Configuration
 
