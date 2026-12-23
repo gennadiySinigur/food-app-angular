@@ -49,11 +49,11 @@
         <option value="" [selected]="!query().area">
           {{ i18n.t('search.allAreas') }}
         </option>
-        @if (areas.hasValue()) { @for (area of areas.value(); track area) {
-        <option [value]="area" [selected]="query().area === area">
-          {{ i18n.term('areas', area) }}
+        @for (area of areas(); track area.key) {
+        <option [value]="area.key" [selected]="query().area === area.key">
+          {{ area.label }}
         </option>
-        } }
+        }
       </select>
     </div>
   </div>

@@ -15,6 +15,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 
+import { CUISINES, canonicalArea } from '../core/api/areas';
 import { MealDbService } from '../core/api/meal-db.service';
 import {
   RecipeSearchService,
@@ -73,7 +74,7 @@ export default class SearchPage {
     this.search.normalize({
       q: this.q() ?? '',
       category: this.category() ?? null,
-      area: this.area() ?? null,
+      area: canonicalArea(this.area()),
     }),
   );
   private readonly queryKey = computed(() => JSON.stringify(this.query()));
@@ -93,7 +94,14 @@ export default class SearchPage {
       this.mealDb.categories().pipe(map((cs) => cs.map((c) => c.strCategory))),
   });
 
-  protected readonly areas = rxResource({ stream: () => this.mealDb.areas() });
+  /** Cuisines that have recipes, sorted by their name in the current language. */
+  protected readonly areas = computed(() => {
+    const collator = new Intl.Collator(this.i18n.language());
+    return CUISINES.map((key) => ({
+      key,
+      label: this.i18n.term('areas', key),
+    })).sort((a, b) => collator.compare(a.label, b.label));
+  });
 
   protected readonly shown = linkedSignal(
     () => shownBySearch.get(this.queryKey()) ?? PAGE_SIZE,

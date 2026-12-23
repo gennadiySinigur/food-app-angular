@@ -65,7 +65,3 @@ export interface MealCategory {
 export interface MealCategoriesResponse {
   categories: MealCategory[];
 }
-
-export interface MealAreasResponse {
-  meals: { strArea: string }[];
-}

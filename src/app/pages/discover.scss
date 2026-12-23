@@ -38,6 +38,12 @@
 
 .hero {
   display: flex;
+
+  // On phones the category chips sit between the search and the idea card,
+  // as in the mockup: the hero's children join the page's column.
+  @media (max-width: 767.98px) {
+    display: contents;
+  }
   flex-wrap: wrap;
   align-items: center;
   gap: var(--zk-space-6) var(--zk-space-16);
@@ -171,6 +177,26 @@
 
 .chips {
   @include layout.chip-row;
+}
+
+@media (max-width: 767.98px) {
+  .hero-text {
+    order: 1;
+    flex: none;
+  }
+
+  .chips {
+    order: 2;
+  }
+
+  .idea {
+    order: 3;
+    flex: none;
+  }
+
+  .popular {
+    order: 4;
+  }
 }
 
 .section-head {
