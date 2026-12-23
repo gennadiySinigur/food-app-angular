@@ -37,6 +37,13 @@ describe('routes', () => {
     expect(await landOn(from)).toBe(to);
   });
 
+  it.each(['/recipes/52874/cook', '/my-recipes/5/cook'])(
+    'opens cooking mode at %s',
+    async (url) => {
+      expect(await landOn(url)).toBe(url);
+    },
+  );
+
   it('shows 404 for unknown addresses', async () => {
     expect(await landOn('/nope')).toBe('/nope');
   });

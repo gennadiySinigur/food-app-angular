@@ -5,7 +5,6 @@ import {
   computed,
   inject,
   input,
-  linkedSignal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -14,6 +13,7 @@ import { extractIngredients } from '../core/api/ingredients';
 import { MealDbService } from '../core/api/meal-db.service';
 import { RecipeSearchService } from '../core/api/recipe-search';
 import { splitSteps } from '../core/api/steps';
+import { IngredientChecks } from '../core/cooking/ingredient-checks';
 import { I18nService } from '../core/i18n/i18n.service';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
@@ -55,6 +55,7 @@ export default class RecipePage {
   private readonly search = inject(RecipeSearchService);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
+  private readonly checks = inject(IngredientChecks);
   protected readonly i18n = inject(I18nService);
 
   /** Route parameter. */
@@ -89,11 +90,10 @@ export default class RecipePage {
   );
 
   /** Ticked ingredients; cleared when another recipe opens. */
-  protected readonly checked = linkedSignal<string, ReadonlySet<number>>({
-    source: () => this.id(),
-    computation: () => new Set<number>(),
-  });
-
+  /** Ticks are shared with cooking mode. */
+  protected readonly checked = computed(() =>
+    this.checks.checked('meal:' + this.id()),
+  );
   protected readonly progress = computed(() => {
     const total = this.ingredients().length;
     const done = this.checked().size;
@@ -103,15 +103,7 @@ export default class RecipePage {
   });
 
   protected toggle(index: number): void {
-    this.checked.update((set) => {
-      const next = new Set(set);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-      return next;
-    });
+    this.checks.toggle('meal:' + this.id(), index);
   }
 
   /** Back keeps the list where it was when we came from inside the app. */

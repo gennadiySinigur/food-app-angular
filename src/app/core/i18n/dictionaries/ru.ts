@@ -154,6 +154,20 @@ export const ru: Dictionary = {
   toast: {
     dismiss: 'Закрыть',
   },
+  cook: {
+    title: 'Режим готовки',
+    start: 'Начать готовить',
+    close: 'Закрыть режим готовки',
+    ingredientsTitle: 'Подготовьте ингредиенты',
+    ingredients: 'Ингредиенты',
+    stepOf: 'Шаг {n} из {total}',
+    previous: 'Назад',
+    begin: 'К шагу 1',
+    next: 'Следующий шаг',
+    finish: 'Готово',
+    done: 'Приятного аппетита!',
+    awake: 'Экран не погаснет, пока вы готовите.',
+  },
   count: {
     ingredients: {
       one: '{count} ингредиент',

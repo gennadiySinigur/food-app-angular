@@ -2,6 +2,7 @@
   >{{ i18n.t('app.skipToContent') }}</a
 >
 
+@if (!bare()) {
 <header class="header">
   <div class="zk-container header-inner">
     <a routerLink="/" class="logo">{{ i18n.t('app.name') }}</a>
@@ -44,11 +45,13 @@
     </div>
   </div>
 </header>
+}
 
 <main id="main" class="main" tabindex="-1">
   <router-outlet />
 </main>
 
+@if (!bare()) {
 <footer class="footer">
   <div class="zk-container footer-inner">
     <p class="about">{{ i18n.t('footer.about') }}</p>
@@ -111,5 +114,6 @@
     <span class="tab-label">{{ i18n.t('nav.myRecipes') }}</span>
   </a>
 </nav>
+}
 
 <zk-toast-outlet />

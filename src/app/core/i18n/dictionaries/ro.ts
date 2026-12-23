@@ -154,6 +154,20 @@ export const ro: Dictionary = {
   toast: {
     dismiss: 'Închide',
   },
+  cook: {
+    title: 'Modul de gătit',
+    start: 'Începe să gătești',
+    close: 'Închide modul de gătit',
+    ingredientsTitle: 'Pregătește ingredientele',
+    ingredients: 'Ingrediente',
+    stepOf: 'Pasul {n} din {total}',
+    previous: 'Înapoi',
+    begin: 'La pasul 1',
+    next: 'Pasul următor',
+    finish: 'Gata',
+    done: 'Poftă bună!',
+    awake: 'Ecranul rămâne aprins cât gătești.',
+  },
   count: {
     ingredients: {
       one: '{count} ingredient',
