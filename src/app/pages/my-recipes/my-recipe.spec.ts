@@ -24,6 +24,9 @@ async function settle(harness: RouterTestingHarness): Promise<void> {
 }
 
 describe('MyRecipePage', () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
   let api: FakeMyRecipes;
 
   async function open(id: string) {

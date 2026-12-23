@@ -217,3 +217,30 @@
   flex-wrap: wrap;
   gap: var(--zk-space-3);
 }
+
+// Start cooking: in the hero on wide screens, pinned above the tab bar on phones.
+.cook-bar {
+  @media (min-width: 768px) {
+    margin-top: var(--zk-space-2);
+  }
+
+  @media (max-width: 767.98px) {
+    position: fixed;
+    z-index: 90;
+    inset: auto 0 calc(72px + env(safe-area-inset-bottom));
+    padding: var(--zk-space-3) var(--zk-space-4);
+    border-top: 1px solid var(--zk-divider);
+    background: var(--zk-bg);
+
+    .cook-start {
+      width: 100%;
+    }
+  }
+}
+
+// Room for the pinned bar, so the last step is not hidden under it.
+.page:has(.cook-bar) {
+  @media (max-width: 767.98px) {
+    padding-bottom: calc(var(--zk-space-8) + 72px);
+  }
+}

@@ -159,6 +159,20 @@ export const en = {
   toast: {
     dismiss: 'Dismiss',
   },
+  cook: {
+    title: 'Cooking mode',
+    start: 'Start cooking',
+    close: 'Close cooking mode',
+    ingredientsTitle: 'Get your ingredients ready',
+    ingredients: 'Ingredients',
+    stepOf: 'Step {n} of {total}',
+    previous: 'Previous',
+    begin: 'Go to step 1',
+    next: 'Next step',
+    finish: 'Finish',
+    done: 'Enjoy your meal!',
+    awake: 'Your screen stays on while you cook.',
+  },
   count: {
     ingredients: { one: '{count} item', other: '{count} items' },
     ready: { one: '{done} of {count} ready', other: '{done} of {count} ready' },

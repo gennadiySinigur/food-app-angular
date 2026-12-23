@@ -13,6 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
+import { IngredientChecks } from '../../core/cooking/ingredient-checks';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
@@ -33,6 +34,7 @@ export default class MyRecipePage {
   private readonly api = inject(MyRecipesService);
   private readonly deleter = inject(DeleteRecipe);
   private readonly router = inject(Router);
+  private readonly checks = inject(IngredientChecks);
   protected readonly i18n = inject(I18nService);
 
   /** Route parameter. */
@@ -64,10 +66,10 @@ export default class MyRecipePage {
     return category ? this.i18n.term('categories', category) : '';
   });
 
-  protected readonly checked = linkedSignal<string, ReadonlySet<number>>({
-    source: () => this.id(),
-    computation: () => new Set<number>(),
-  });
+  /** Ticks are shared with cooking mode. */
+  protected readonly checked = computed(() =>
+    this.checks.checked('mine:' + this.id()),
+  );
   protected readonly progress = computed(() => {
     const total = this.data()?.ingredients.length ?? 0;
     const done = this.checked().size;
@@ -77,15 +79,7 @@ export default class MyRecipePage {
   });
 
   protected toggle(index: number): void {
-    this.checked.update((set) => {
-      const next = new Set(set);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-      return next;
-    });
+    this.checks.toggle('mine:' + this.id(), index);
   }
 
   protected async remove(): Promise<void> {

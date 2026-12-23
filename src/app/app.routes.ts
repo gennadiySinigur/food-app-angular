@@ -21,6 +21,12 @@ export const routes: Routes = [
     title: 'recipe.title',
     loadComponent: () => import('./pages/recipe'),
   },
+  {
+    path: 'recipes/:id/cook',
+    title: 'cook.title',
+    data: { bare: true },
+    loadComponent: () => import('./pages/cook/meal-cook'),
+  },
 
   // Addresses from the old app.
   { path: 'categories', pathMatch: 'full', redirectTo: '/search' },
@@ -54,6 +60,12 @@ export const routes: Routes = [
         path: ':id',
         title: 'recipe.title',
         loadComponent: () => import('./pages/my-recipes/my-recipe'),
+      },
+      {
+        path: ':id/cook',
+        title: 'cook.title',
+        data: { bare: true },
+        loadComponent: () => import('./pages/cook/my-cook'),
       },
       {
         path: ':id/edit',

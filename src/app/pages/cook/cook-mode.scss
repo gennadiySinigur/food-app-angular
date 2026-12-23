@@ -1,0 +1,187 @@
+:host {
+  display: block;
+}
+
+.cook {
+  box-sizing: border-box;
+  max-width: 720px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--zk-space-3) var(--zk-space-5)
+    calc(var(--zk-space-6) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-5);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zk-space-3);
+  min-height: var(--zk-hit);
+}
+
+.counter {
+  font-weight: 600;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--zk-space-1);
+  margin-right: -10px;
+}
+
+.link-button {
+  min-height: var(--zk-hit);
+  padding: 0 var(--zk-space-3);
+  border: 0;
+  border-radius: var(--zk-radius-control);
+  background: transparent;
+  color: var(--zk-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--zk-hit);
+  height: var(--zk-hit);
+  border-radius: var(--zk-radius-control);
+  color: var(--zk-text);
+}
+
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--zk-divider);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--zk-accent);
+  transition: width 200ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.content {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--zk-space-4);
+  touch-action: pan-y;
+}
+
+.recipe-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--zk-text-muted);
+}
+
+.step-text {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 1.625rem;
+  line-height: 1.42;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+
+  @media (min-width: 768px) {
+    font-size: 2rem;
+  }
+}
+
+.progress {
+  margin: 0;
+  color: var(--zk-text-muted);
+}
+
+.ingredient-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredient {
+  display: flex;
+  align-items: center;
+  gap: var(--zk-space-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--zk-divider);
+  font-size: 1.125rem;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--zk-accent);
+  }
+
+  &.is-done {
+    color: var(--zk-text-muted);
+    text-decoration: line-through;
+  }
+}
+
+.ingredient-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ingredient-measure {
+  flex: none;
+  max-width: 45%;
+  font-weight: 600;
+  text-align: right;
+}
+
+.nav {
+  display: flex;
+  gap: var(--zk-space-3);
+
+  .previous,
+  .next {
+    min-height: 60px;
+    white-space: normal;
+  }
+
+  .previous {
+    flex: 1 1 0;
+
+    &[aria-disabled="true"] {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+
+  .next {
+    flex: 2 1 0;
+    font-size: 1.125rem;
+  }
+}
+
+.awake {
+  margin: 0;
+  text-align: center;
+  font-size: var(--zk-text-sm);
+  color: var(--zk-text-muted);
+}

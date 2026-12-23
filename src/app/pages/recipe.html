@@ -24,6 +24,18 @@
       <div class="hero-text">
         <h1 class="title" lang="en">{{ meal.strMeal }}</h1>
         <p class="meta">{{ meta() }}</p>
+        @if (steps().length) {
+        <div class="cook-bar">
+          <a
+            zkButton="primary"
+            class="cook-start"
+            [routerLink]="['/recipes', id(), 'cook']"
+          >
+            <zk-icon name="chef" />
+            {{ i18n.t('cook.start') }}
+          </a>
+        </div>
+        }
       </div>
       <div class="hero-photo">
         @if (meal.strMealThumb) {

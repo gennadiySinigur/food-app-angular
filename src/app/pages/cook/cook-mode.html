@@ -1,0 +1,82 @@
+<div class="cook">
+  <div class="top">
+    <span class="counter" aria-live="polite">
+      @if (current() === 0) { {{ i18n.t('cook.ingredientsTitle') }} } @else { {{
+      i18n.t('cook.stepOf', { n: current(), total: total() }) }} }
+    </span>
+    <div class="top-actions">
+      @if (current() > 0 && ingredients().length) {
+      <button type="button" class="link-button" (click)="showIngredients()">
+        {{ i18n.t('cook.ingredients') }}
+      </button>
+      }
+      <a
+        class="close"
+        [routerLink]="backLink()"
+        [attr.aria-label]="i18n.t('cook.close')"
+        [attr.title]="i18n.t('cook.close')"
+      >
+        <zk-icon name="x" [size]="24" />
+      </a>
+    </div>
+  </div>
+
+  <div class="bar" aria-hidden="true">
+    <div class="fill" [style.width.%]="percent()"></div>
+  </div>
+
+  <div
+    class="content"
+    (pointerdown)="pointerDown($event)"
+    (pointerup)="pointerUp($event)"
+    (pointercancel)="pointerUp($event)"
+  >
+    <h1 class="recipe-name" [attr.lang]="lang()">{{ heading() }}</h1>
+
+    @if (current() === 0) {
+    <div class="checklist">
+      <p class="progress" aria-live="polite">{{ progress() }}</p>
+      @if (ingredients().length) {
+      <ul class="ingredient-list" [attr.lang]="lang()">
+        @for (item of ingredients(); track $index) {
+        <li>
+          <label class="ingredient" [class.is-done]="checked().has($index)">
+            <input
+              type="checkbox"
+              [checked]="checked().has($index)"
+              (change)="toggle($index)"
+            />
+            <span class="ingredient-name">{{ item.name }}</span>
+            @if (item.measure) {
+            <span class="ingredient-measure">{{ item.measure }}</span>
+            }
+          </label>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+    } @else {
+    <p class="step-text" [attr.lang]="lang()">{{ stepText() }}</p>
+    }
+  </div>
+
+  <div class="nav">
+    <button
+      type="button"
+      zkButton="secondary"
+      class="previous"
+      [attr.aria-disabled]="current() === 0 || null"
+      (click)="previous()"
+    >
+      {{ i18n.t('cook.previous') }}
+    </button>
+    <button type="button" zkButton="primary" class="next" (click)="next()">
+      {{ nextLabel() }}
+    </button>
+  </div>
+
+  @if (awake()) {
+  <p class="awake">{{ i18n.t('cook.awake') }}</p>
+  }
+</div>

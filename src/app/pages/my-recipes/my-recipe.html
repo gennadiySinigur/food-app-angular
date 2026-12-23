@@ -23,6 +23,17 @@
         <h1 class="title">{{ r.title }}</h1>
         @if (category()) {
         <p class="meta">{{ category() }}</p>
+        } @if (r.steps.length) {
+        <div class="cook-bar">
+          <a
+            zkButton="primary"
+            class="cook-start"
+            [routerLink]="['/my-recipes', r.id, 'cook']"
+          >
+            <zk-icon name="chef" />
+            {{ i18n.t('cook.start') }}
+          </a>
+        </div>
         }
         <div class="own-actions">
           <a zkButton="secondary" [routerLink]="['/my-recipes', r.id, 'edit']">

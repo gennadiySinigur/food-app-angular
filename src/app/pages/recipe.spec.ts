@@ -3,10 +3,14 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { meal, provideFakeMealDb } from '../../testing/meal-db';
+import { IngredientChecks } from '../core/cooking/ingredient-checks';
 import { I18nService } from '../core/i18n/i18n.service';
 import RecipePage, { safeExternalUrl } from './recipe';
 
 describe('RecipePage', () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
   async function open(id: string, fail = false) {
     TestBed.configureTestingModule({
       providers: [
@@ -79,6 +83,19 @@ describe('RecipePage', () => {
     const harness = await open('404');
     expect(harness.routeNativeElement!.textContent).toContain(
       'Recipe not found',
+    );
+  });
+
+  it('starts cooking mode and keeps ticks for it', async () => {
+    const harness = await open('52874');
+    const el = harness.routeNativeElement!;
+    expect(el.querySelector('.cook-start')?.getAttribute('href')).toBe(
+      '/recipes/52874/cook',
+    );
+    (el.querySelector('.ingredient input') as HTMLInputElement).click();
+    await harness.fixture.whenStable();
+    expect([...TestBed.inject(IngredientChecks).checked('meal:52874')]).toEqual(
+      [0],
     );
   });
 

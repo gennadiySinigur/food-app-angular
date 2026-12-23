@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '@auth0/auth0-angular';
 
 import { fakeAuthErrors, provideFakeAuth } from '../../testing/auth';
@@ -88,5 +88,33 @@ describe('AppShell', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('.toast'),
     ).toBeNull();
+  });
+
+  it('hides the header, footer and tab bar on bare pages', async () => {
+    TestBed.configureTestingModule({
+      imports: [AppShell],
+      providers: [
+        provideRouter([
+          { path: '', children: [] },
+          { path: 'cook', data: { bare: true }, children: [] },
+        ]),
+        provideFakeAuth(null),
+      ],
+    });
+    TestBed.inject(I18nService).setLanguage('en');
+    const fixture = TestBed.createComponent(AppShell);
+    const router = TestBed.inject(Router);
+    const el = fixture.nativeElement as HTMLElement;
+
+    await router.navigateByUrl('/cook');
+    await fixture.whenStable();
+    expect(el.querySelector('.header')).toBeNull();
+    expect(el.querySelector('.tabbar')).toBeNull();
+    expect(el.querySelector('.footer')).toBeNull();
+    expect(el.querySelector('main')).not.toBeNull();
+
+    await router.navigateByUrl('/');
+    await fixture.whenStable();
+    expect(el.querySelector('.header')).not.toBeNull();
   });
 });
