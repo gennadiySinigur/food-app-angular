@@ -1,0 +1,100 @@
+// Design tokens for Zest Kitchen. Values come from the redesign plan.
+// Components read only these CSS variables, so the dark theme (phase 6)
+// is a matter of switching the variable set.
+
+:root {
+  color-scheme: light;
+
+  // Colour
+  --zk-bg: #fffdfa;
+  --zk-bg-subtle: #f5f1eb;
+  --zk-surface: #ffffff;
+  --zk-text: #1c1917;
+  --zk-text-muted: #57534e;
+  --zk-accent: #9a3412;
+  --zk-accent-hover: #7c2d12;
+  --zk-accent-soft: #fbede6;
+  --zk-on-accent: #ffffff;
+  --zk-success: #166534;
+  --zk-success-soft: #eaf5ec;
+  --zk-danger: #b91c1c;
+  --zk-danger-hover: #991b1b;
+  --zk-danger-soft: #fdecec;
+  --zk-on-danger: #ffffff;
+  --zk-field-border: #8c857d;
+  --zk-divider: #e4ddd3;
+  --zk-inverse-bg: #1c1917;
+  --zk-inverse-text: #ffffff;
+  --zk-focus: #9a3412;
+  --zk-shadow-pop:
+    0 12px 32px rgb(28 25 23 / 0.16), 0 2px 6px rgb(28 25 23 / 0.08);
+  --zk-backdrop: rgb(28 25 23 / 0.48);
+
+  // Type
+  --zk-font:
+    "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI", system-ui,
+    -apple-system, sans-serif;
+  --zk-text-sm: 0.875rem; // 14
+  --zk-text-md: 1rem; // 16
+  --zk-text-lg: 1.125rem; // 18, recipe text
+  --zk-text-xl: 1.5rem; // 24
+  --zk-text-2xl: 2rem; // 32
+  --zk-text-3xl: 2.5rem; // 40
+  --zk-measure: 68ch;
+
+  // Space (4px step)
+  --zk-space-1: 4px;
+  --zk-space-2: 8px;
+  --zk-space-3: 12px;
+  --zk-space-4: 16px;
+  --zk-space-5: 20px;
+  --zk-space-6: 24px;
+  --zk-space-8: 32px;
+  --zk-space-10: 40px;
+  --zk-space-12: 48px;
+  --zk-space-16: 64px;
+
+  // Shape
+  --zk-radius-control: 8px;
+  --zk-radius-card: 16px;
+  --zk-radius-pill: 999px;
+  --zk-hit: 44px;
+  --zk-control-height: 48px;
+  --zk-container: 1200px;
+
+  // Motion
+  --zk-duration: 180ms;
+  --zk-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+// Dark theme tokens are ready; the theme is switched on in phase 6.
+[data-theme="dark"] {
+  color-scheme: dark;
+  --zk-bg: #1a1715;
+  --zk-bg-subtle: #26221f;
+  --zk-surface: #211d1a;
+  --zk-text: #f5f1eb;
+  --zk-text-muted: #c9c1b7;
+  --zk-accent: #f2a07b;
+  --zk-accent-hover: #f5b494;
+  --zk-accent-soft: #3a2a22;
+  --zk-on-accent: #1a1715;
+  --zk-success: #86d39b;
+  --zk-success-soft: #1f2e23;
+  --zk-danger: #f19999;
+  --zk-danger-hover: #f5b1b1;
+  --zk-danger-soft: #3a2121;
+  --zk-on-danger: #1a1715;
+  --zk-field-border: #8c857d;
+  --zk-divider: #3a3430;
+  --zk-inverse-bg: #f5f1eb;
+  --zk-inverse-text: #1a1715;
+  --zk-focus: #f2a07b;
+  --zk-backdrop: rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --zk-duration: 0ms;
+  }
+}
