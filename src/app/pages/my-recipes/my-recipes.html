@@ -87,7 +87,7 @@
           <button
             type="button"
             class="action action--muted"
-            [disabled]="deleting().has(recipe.id)"
+            [attr.aria-disabled]="deleting().has(recipe.id) || null"
             [attr.aria-label]="i18n.t('myRecipes.deleteLabel', { name: recipe.title })"
             (click)="remove(recipe)"
           >

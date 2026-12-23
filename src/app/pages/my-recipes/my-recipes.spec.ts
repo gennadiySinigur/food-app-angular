@@ -107,6 +107,8 @@ describe('MyRecipesPage', () => {
     expect(
       document.querySelector('zk-confirm-dialog h2')?.textContent,
     ).toContain('Delete Apple pie?');
+    // The button stays focusable, so focus can return to it.
+    expect(deleteButtons()[0].disabled).toBe(false);
     dialogButton('Cancel').click();
     await settle(harness);
 

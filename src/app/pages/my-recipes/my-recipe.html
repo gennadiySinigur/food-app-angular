@@ -32,7 +32,7 @@
           <button
             type="button"
             zkButton="ghost"
-            [disabled]="deleting()"
+            [attr.aria-disabled]="deleting() || null"
             (click)="remove()"
           >
             <zk-icon name="trash" />
