@@ -5,5 +5,7 @@ export const environment = {
   auth0: {
     domain: 'dev-cr3yhps5x3dkfvni.us.auth0.com',
     clientId: 'PdKBDfUamHRGwcjT9hJdXCGmBKk3slUo',
+    // Access tokens are issued for food-api, which checks this audience.
+    audience: 'https://food-api',
   },
 };

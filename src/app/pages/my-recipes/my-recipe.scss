@@ -1,0 +1,29 @@
+.own-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zk-space-2);
+  margin-top: var(--zk-space-4);
+}
+
+.own-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.own-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--zk-text-muted);
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+.waking {
+  color: var(--zk-text-muted);
+}

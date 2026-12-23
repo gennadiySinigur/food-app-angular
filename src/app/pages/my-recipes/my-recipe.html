@@ -1,0 +1,116 @@
+<div class="zk-container page">
+  <a routerLink="/my-recipes" class="back">
+    <zk-icon name="chevronLeft" [size]="22" />
+    <span class="back-text">{{ i18n.t('myRecipes.back') }}</span>
+  </a>
+
+  @if (notFound()) {
+  <zk-empty-state
+    [level]="1"
+    [heading]="i18n.t('myRecipes.notFoundTitle')"
+    [text]="i18n.t('myRecipes.notFoundText')"
+  >
+    <a routerLink="/my-recipes" zkButton="primary"
+      >{{ i18n.t('myRecipes.back') }}</a
+    >
+  </zk-empty-state>
+  } @else if (recipe.error()) {
+  <zk-error-state (retry)="recipe.reload()" />
+  } @else if (data(); as r) {
+  <article class="recipe">
+    <header class="hero">
+      <div class="hero-text">
+        <h1 class="title">{{ r.title }}</h1>
+        @if (category()) {
+        <p class="meta">{{ category() }}</p>
+        }
+        <div class="own-actions">
+          <a zkButton="secondary" [routerLink]="['/my-recipes', r.id, 'edit']">
+            <zk-icon name="pencil" />
+            {{ i18n.t('myRecipes.edit') }}
+          </a>
+          <button
+            type="button"
+            zkButton="ghost"
+            [disabled]="deleting()"
+            (click)="remove()"
+          >
+            <zk-icon name="trash" />
+            {{ i18n.t('myRecipes.delete') }}
+          </button>
+        </div>
+      </div>
+      <div class="hero-photo">
+        @if (photo(); as src) {
+        <img
+          class="own-photo"
+          [src]="src"
+          [alt]="r.title"
+          (error)="photoFailed.set(true)"
+        />
+        } @else {
+        <span class="own-fallback" aria-hidden="true">
+          <zk-icon name="image" [size]="40" />
+        </span>
+        }
+      </div>
+    </header>
+
+    <div class="body">
+      <section class="ingredients" aria-labelledby="ingredients-title">
+        <div class="section-head">
+          <h2 id="ingredients-title" class="section-title">
+            {{ i18n.t('recipe.ingredients') }}
+          </h2>
+          <span class="progress" aria-live="polite">{{ progress() }}</span>
+        </div>
+        <ul class="ingredient-list">
+          @for (item of r.ingredients; track $index) {
+          <li>
+            <label class="ingredient" [class.is-done]="checked().has($index)">
+              <input
+                type="checkbox"
+                [checked]="checked().has($index)"
+                (change)="toggle($index)"
+              />
+              <span class="ingredient-name">{{ item.name }}</span>
+              @if (item.measure) {
+              <span class="ingredient-measure">{{ item.measure }}</span>
+              }
+            </label>
+          </li>
+          }
+        </ul>
+      </section>
+
+      <section class="method" aria-labelledby="method-title">
+        <h2 id="method-title" class="section-title">
+          {{ i18n.t('recipe.method') }}
+        </h2>
+        <ol class="steps">
+          @for (step of r.steps; track $index) {
+          <li class="step">
+            <span class="step-number" aria-hidden="true">{{ $index + 1 }}</span>
+            <p class="step-text">{{ step }}</p>
+          </li>
+          }
+        </ol>
+      </section>
+    </div>
+  </article>
+  } @else {
+  <div class="hero" aria-busy="true">
+    <div class="hero-text">
+      <zk-skeleton width="80%" height="2.4em" />
+      <zk-skeleton width="40%" height="1.1em" />
+    </div>
+    <zk-skeleton
+      class="hero-photo"
+      [height]="null"
+      radius="var(--zk-radius-card)"
+    />
+  </div>
+  @if (slow()) {
+  <p class="waking" role="status">{{ i18n.t('myRecipes.waking') }}</p>
+  } }
+</div>

@@ -1,0 +1,184 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-6);
+  padding-block: var(--zk-space-6) var(--zk-space-8);
+
+  @media (min-width: 768px) {
+    gap: 28px;
+    padding-block: var(--zk-space-10, 40px) var(--zk-space-16);
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zk-space-3) var(--zk-space-4);
+}
+
+.title {
+  font-size: var(--zk-text-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+
+  @media (min-width: 768px) {
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+}
+
+// The phone tab bar already has Add.
+.add {
+  @media (max-width: 767.98px) {
+    display: none;
+  }
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-2);
+  width: 100%;
+  max-width: 420px;
+}
+
+.label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: var(--zk-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: var(--zk-space-8) var(--zk-space-6);
+  }
+}
+
+// Phones: a row with a square photo. Larger screens: a card with a 4:3 photo.
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+
+  @media (min-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--zk-space-3);
+  }
+}
+
+.thumb {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: var(--zk-radius-card);
+  background: var(--zk-bg-subtle);
+
+  @media (min-width: 768px) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--zk-text-muted);
+  font-size: var(--zk-text-2xl);
+  font-weight: 700;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  @media (min-width: 768px) {
+    font-size: var(--zk-text-lg);
+  }
+
+  a {
+    color: var(--zk-text);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--zk-accent);
+    }
+  }
+}
+
+.meta {
+  color: var(--zk-text-muted);
+  font-size: var(--zk-text-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zk-space-1);
+  margin-left: -12px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--zk-hit);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--zk-radius-control);
+  background: transparent;
+  color: var(--zk-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--zk-bg-subtle);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.action--muted {
+  color: var(--zk-text-muted);
+}
+
+.no-match,
+.waking {
+  color: var(--zk-text-muted);
+}
