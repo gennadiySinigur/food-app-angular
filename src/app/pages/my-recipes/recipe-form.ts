@@ -147,6 +147,8 @@ export default class RecipeFormPage implements LeavablePage {
   protected readonly photoTouched = signal(false);
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
+  /** A save that takes long is usually the free server waking up. */
+  protected readonly slowSave = slowStart(this.saving);
   protected readonly draftRestored = signal(false);
   protected readonly draftSaved = signal(false);
   /** What the form held when it opened or was last saved, to tell if anything changed. */
@@ -396,10 +398,15 @@ export default class RecipeFormPage implements LeavablePage {
     const value = this.value();
     const id = this.id();
     this.saving.set(true);
-    const request = id ? this.api.update(id, value) : this.api.create(value);
+    const request = id
+      ? this.api.update(id, value)
+      : this.api.create(value, this.drafts.createKey());
     request.subscribe({
       next: (saved) => {
         this.drafts.clear(this.draftKey());
+        if (!id) {
+          this.drafts.clearCreateKey();
+        }
         this.baseline.set(JSON.stringify(value));
         this.leaving = true;
         this.toasts.success(this.i18n.t('recipeForm.saved'));

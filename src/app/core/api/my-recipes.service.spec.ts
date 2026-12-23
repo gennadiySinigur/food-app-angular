@@ -40,7 +40,17 @@ describe('MyRecipesService', () => {
     api.create(input).subscribe();
     const post = http.expectOne({ method: 'POST', url: base });
     expect(post.request.body).toEqual(input);
+    expect(post.request.headers.has('Idempotency-Key')).toBe(false);
     post.flush({ ...input, id: '1' });
+
+    api.create(input, 'key-12345678').subscribe();
+    http
+      .expectOne(
+        (r) =>
+          r.method === 'POST' &&
+          r.headers.get('Idempotency-Key') === 'key-12345678',
+      )
+      .flush({ ...input, id: '1' });
 
     api.update('1', input).subscribe();
     http

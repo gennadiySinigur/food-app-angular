@@ -22,8 +22,14 @@ export class MyRecipesService {
     return this.http.get<MyRecipe>(this.url(id));
   }
 
-  create(recipe: RecipeInput): Observable<MyRecipe> {
-    return this.http.post<MyRecipe>(this.baseUrl, recipe);
+  /**
+   * `requestKey` makes a retry safe: food-api returns the recipe it already
+   * created for that key instead of making a copy.
+   */
+  create(recipe: RecipeInput, requestKey?: string): Observable<MyRecipe> {
+    return this.http.post<MyRecipe>(this.baseUrl, recipe, {
+      headers: requestKey ? { 'Idempotency-Key': requestKey } : {},
+    });
   }
 
   update(id: string, recipe: RecipeInput): Observable<MyRecipe> {
