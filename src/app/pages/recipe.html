@@ -1,0 +1,114 @@
+<div class="zk-container page">
+  <a routerLink="/" class="back" (click)="back($event)">
+    <zk-icon name="chevronLeft" [size]="22" />
+    <span class="back-text">{{ i18n.t('recipe.back') }}</span>
+  </a>
+
+  @if (recipe.error()) {
+  <zk-error-state (retry)="recipe.reload()" />
+  } @else if (recipe.isLoading() && !meal()) {
+  <div class="hero" aria-busy="true">
+    <div class="hero-text">
+      <zk-skeleton width="80%" height="2.4em" />
+      <zk-skeleton width="40%" height="1.1em" />
+    </div>
+    <zk-skeleton
+      class="hero-photo"
+      [height]="null"
+      radius="var(--zk-radius-card)"
+    />
+  </div>
+  } @else if (meal(); as meal) {
+  <article class="recipe">
+    <header class="hero">
+      <div class="hero-text">
+        <h1 class="title" lang="en">{{ meal.strMeal }}</h1>
+        <p class="meta">{{ meta() }}</p>
+      </div>
+      <div class="hero-photo">
+        @if (meal.strMealThumb) {
+        <img
+          [ngSrc]="meal.strMealThumb"
+          [alt]="meal.strMeal"
+          fill
+          priority
+          sizes="(min-width: 768px) 60vw, 100vw"
+        />
+        }
+      </div>
+    </header>
+
+    <div class="body">
+      <section class="ingredients" aria-labelledby="ingredients-title">
+        <div class="section-head">
+          <h2 id="ingredients-title" class="section-title">
+            {{ i18n.t('recipe.ingredients') }}
+          </h2>
+          <span class="progress" aria-live="polite">{{ progress() }}</span>
+        </div>
+        <ul class="ingredient-list" lang="en">
+          @for (item of ingredients(); track $index) {
+          <li>
+            <label class="ingredient" [class.is-done]="checked().has($index)">
+              <input
+                type="checkbox"
+                [checked]="checked().has($index)"
+                (change)="toggle($index)"
+              />
+              <span class="ingredient-name">{{ item.name }}</span>
+              @if (item.measure) {
+              <span class="ingredient-measure">{{ item.measure }}</span>
+              }
+            </label>
+          </li>
+          }
+        </ul>
+      </section>
+
+      <section class="method" aria-labelledby="method-title">
+        <h2 id="method-title" class="section-title">
+          {{ i18n.t('recipe.method') }}
+        </h2>
+        <ol class="steps" lang="en">
+          @for (step of steps(); track $index) {
+          <li class="step">
+            <span class="step-number" aria-hidden="true">{{ $index + 1 }}</span>
+            <p class="step-text">{{ step }}</p>
+          </li>
+          }
+        </ol>
+
+        @if (youtube() || source()) {
+        <div class="links">
+          @if (youtube(); as url) {
+          <a
+            zkButton="secondary"
+            [href]="url"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ i18n.t('recipe.youtube') }}</a
+          >
+          } @if (source(); as url) {
+          <a
+            zkButton="secondary"
+            [href]="url"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ i18n.t('recipe.source') }}</a
+          >
+          }
+        </div>
+        }
+      </section>
+    </div>
+  </article>
+  } @else {
+  <zk-empty-state
+    [level]="1"
+    [heading]="i18n.t('recipe.notFoundTitle')"
+    [text]="i18n.t('recipe.notFoundText')"
+  >
+    <a routerLink="/" zkButton="primary">{{ i18n.t('notFound.action') }}</a>
+  </zk-empty-state>
+  }
+</div>

@@ -1,0 +1,205 @@
+@use "../../styles/layout" as layout;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-6);
+  padding-block: var(--zk-space-6) var(--zk-space-8);
+
+  @media (min-width: 768px) {
+    gap: var(--zk-space-8);
+    padding-block: var(--zk-space-12) var(--zk-space-16);
+  }
+}
+
+.phone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zk-space-3);
+
+  @media (min-width: 768px) {
+    display: none;
+  }
+}
+
+.logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.phone-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--zk-space-2);
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zk-space-6) var(--zk-space-16);
+}
+
+.hero-text {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-5);
+
+  @media (min-width: 768px) {
+    gap: 28px;
+  }
+}
+
+.title {
+  font-size: var(--zk-text-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+
+  @media (min-width: 768px) {
+    font-size: 3rem;
+    line-height: 1.08;
+  }
+}
+
+.idea {
+  flex: 1.3 1 340px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--zk-radius-card);
+  background: var(--zk-bg-subtle);
+
+  zk-error-state {
+    border-radius: 0;
+  }
+}
+
+.idea-photo {
+  position: relative;
+  display: block;
+  height: 190px;
+
+  @media (min-width: 768px) {
+    height: 320px;
+  }
+
+  img {
+    object-fit: cover;
+  }
+}
+
+.idea-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zk-space-3) var(--zk-space-4);
+  padding: 14px var(--zk-space-4) var(--zk-space-4);
+
+  @media (min-width: 768px) {
+    padding: var(--zk-space-5) var(--zk-space-6);
+  }
+}
+
+.idea-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.idea-label,
+.idea-meta {
+  color: var(--zk-text-muted);
+  font-size: var(--zk-text-sm);
+}
+
+.idea-name {
+  margin-top: 2px;
+  font-size: var(--zk-text-lg);
+  line-height: 1.3;
+
+  @media (min-width: 768px) {
+    font-size: 1.25rem;
+  }
+}
+
+.idea-actions {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--zk-space-2);
+
+  @media (min-width: 768px) {
+    flex: none;
+  }
+}
+
+.idea-view {
+  flex: 1 1 auto;
+
+  @media (min-width: 768px) {
+    flex: none;
+    order: 2;
+  }
+}
+
+// On phones the "another" button is a square icon button.
+.idea-another {
+  flex: none;
+  width: var(--zk-control-height);
+  padding: 0;
+
+  @media (min-width: 768px) {
+    width: auto;
+    padding: 0 var(--zk-space-5);
+  }
+}
+
+.idea-another-text {
+  @media (max-width: 767.98px) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+.chips {
+  @include layout.chip-row;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--zk-space-2) var(--zk-space-4);
+  margin-bottom: var(--zk-space-5);
+}
+
+.section-title {
+  font-size: var(--zk-text-xl);
+  line-height: 1.25;
+}
+
+.see-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--zk-hit);
+  font-weight: 600;
+}
+
+.grid {
+  @include layout.recipe-grid;
+}
+
+.card-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

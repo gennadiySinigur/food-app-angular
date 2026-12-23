@@ -43,6 +43,7 @@ type PluralPaths<T, P extends string = ''> = {
 export type TranslationKey = StringPaths<Dictionary>;
 export type PluralKey = PluralPaths<Dictionary>;
 export type Params = Record<string, string | number>;
+export type TermGroup = 'categories' | 'areas';
 
 export function isLanguage(value: unknown): value is Language {
   return (
@@ -130,6 +131,32 @@ export class I18nService {
     return interpolate(template, { ...params, count: formatted });
   }
 
+  /** A TheMealDB category or cuisine in the current language; unknown names stay as they are. */
+  term(group: TermGroup, name: string): string {
+    const terms = this.dictionary()[group] as Record<string, string>;
+    return terms[name] ?? name;
+  }
+
+  /**
+   * Finds the TheMealDB category or cuisine whose name, in any of the three
+   * languages, equals the text. Case and diacritics are ignored.
+   */
+  findTerm(group: TermGroup, text: string): string | null {
+    const wanted = fold(text);
+    if (!wanted) {
+      return null;
+    }
+    for (const dictionary of Object.values(DICTIONARIES)) {
+      const terms = dictionary[group] as Record<string, string>;
+      for (const [name, label] of Object.entries(terms)) {
+        if (fold(name) === wanted || fold(label) === wanted) {
+          return name;
+        }
+      }
+    }
+    return null;
+  }
+
   private initialLanguage(): Language {
     const stored = this.storage?.getItem(LANGUAGE_STORAGE_KEY);
     if (isLanguage(stored)) {
@@ -140,6 +167,16 @@ export class I18nService {
       nav?.languages?.length ? nav.languages : [nav?.language ?? 'en'],
     );
   }
+}
+
+/** Lower case, no diacritics, single spaces. */
+export function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function safeStorage(view: Window | null): Storage | null {

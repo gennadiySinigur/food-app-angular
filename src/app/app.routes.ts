@@ -13,15 +13,27 @@ export const routes: Routes = [
   {
     path: 'search',
     title: 'search.title',
-    loadComponent: placeholder,
-    data: { titleKey: 'search.title' },
+    loadComponent: () => import('./pages/search'),
   },
   {
     path: 'recipes/:id',
     title: 'recipe.title',
-    loadComponent: placeholder,
-    data: { titleKey: 'recipe.title' },
+    loadComponent: () => import('./pages/recipe'),
   },
+
+  // Addresses from the old app.
+  { path: 'categories', pathMatch: 'full', redirectTo: '/search' },
+  { path: 'categories/recipes/:id', redirectTo: '/recipes/:id' },
+  {
+    path: 'categories/:category',
+    redirectTo: ({ params }) =>
+      `/search?category=${encodeURIComponent(params['category'])}`,
+  },
+  { path: 'my-recipes/:id/update', redirectTo: '/my-recipes/:id/edit' },
+  { path: 'about', redirectTo: '/' },
+  { path: 'login', redirectTo: '/my-recipes' },
+  { path: 'registration', redirectTo: '/my-recipes' },
+
   {
     path: 'my-recipes',
     canActivate: [requireLogin],

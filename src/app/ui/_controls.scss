@@ -73,6 +73,7 @@ input[type="search"].zk-control::-webkit-search-cancel-button {
   font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--zk-duration) var(--zk-ease),
@@ -80,9 +81,11 @@ input[type="search"].zk-control::-webkit-search-cancel-button {
 
   &:hover {
     background: var(--zk-bg-subtle);
+    color: var(--zk-text);
   }
 
-  &[aria-pressed="true"] {
+  &[aria-pressed="true"],
+  &[aria-pressed="true"]:hover {
     border-color: var(--zk-inverse-bg);
     background: var(--zk-inverse-bg);
     color: var(--zk-inverse-text);
