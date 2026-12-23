@@ -22,7 +22,7 @@ flowchart LR
   App[food-app-angular<br/>localhost:4200] -->|categories, meals| MealDB[TheMealDB API]
   App -->|my recipes| API[food-api<br/>localhost:8080]
   App -->|login| Auth0
-  API --> DB[(MySQL)]
+  API --> DB[(PostgreSQL)]
 ```
 
 ## Getting started
@@ -55,6 +55,17 @@ npm run build
 | Auth0 domain and client ID | `AuthModule.forRoot` in `src/app/app.module.ts` |
 
 To use your own Auth0 tenant, create a Single Page Application there and add `http://localhost:4200` to its allowed callback URLs, logout URLs and web origins.
+
+## Deploy to Vercel
+
+`vercel.json` holds the settings, so importing the repository into [Vercel](https://vercel.com) needs no extra setup.
+
+1. Deploy [food-api](https://github.com/gennadiySinigur/food-api#deploy-for-free) first and copy its Render URL.
+2. In `vercel.json`, replace `REPLACE-WITH-RENDER-SERVICE.onrender.com` with that URL. Vercel forwards `/api/*` to it, and the production build already calls `/api`, so the browser never leaves the app's domain and CORS does not come into play.
+3. Import the repository into Vercel. It builds with `npm run build` on Node.js 22 (set in `engines`) and serves `dist/food-app`. Other paths fall back to `index.html`, so links like `/my-recipes` open directly.
+4. In Auth0, add the Vercel address (for example `https://<project>.vercel.app`) to the allowed callback URLs, logout URLs and web origins.
+
+The free Render service stops after 15 minutes without requests, so the first My Recipes request after a pause can take about a minute.
 
 ## Routes
 
