@@ -1,0 +1,91 @@
+@use "../../styles/layout" as layout;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-6);
+  padding-block: var(--zk-space-6) var(--zk-space-8);
+
+  @media (min-width: 768px) {
+    padding-block: var(--zk-space-10) var(--zk-space-16);
+  }
+}
+
+zk-search-field {
+  max-width: 720px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--zk-space-3) var(--zk-space-4);
+}
+
+.chips {
+  @include layout.chip-row;
+  flex: 1 1 100%;
+
+  @media (min-width: 1024px) {
+    flex: 1 1 0;
+  }
+}
+
+.area {
+  flex: 1 1 100%;
+
+  @media (min-width: 480px) {
+    flex: 0 1 280px;
+  }
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--zk-space-2) var(--zk-space-4);
+  margin-bottom: var(--zk-space-5);
+}
+
+.section-title {
+  font-size: var(--zk-text-xl);
+  line-height: 1.25;
+}
+
+.count {
+  flex: none;
+  color: var(--zk-text-muted);
+}
+
+.grid {
+  @include layout.recipe-grid;
+  transition: opacity var(--zk-duration) var(--zk-ease);
+
+  &.is-refreshing {
+    opacity: 0.6;
+  }
+}
+
+.card-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-3);
+  margin-top: var(--zk-space-6);
+}
+
+.suggest-title {
+  font-size: var(--zk-text-md);
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--zk-space-8);
+}

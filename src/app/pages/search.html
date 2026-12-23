@@ -1,0 +1,125 @@
+<div class="zk-container page">
+  <h1 class="zk-visually-hidden">{{ i18n.t('search.title') }}</h1>
+
+  <zk-search-field
+    inputId="search-q"
+    [label]="i18n.t('search.label')"
+    [placeholder]="i18n.t('search.placeholder')"
+    [hint]="i18n.t('search.hint')"
+    [value]="text()"
+    (valueChange)="onType($event)"
+    (submitted)="onSubmit($event)"
+  />
+
+  <div class="filters">
+    <div
+      class="chips"
+      role="group"
+      [attr.aria-label]="i18n.t('search.categoryLabel')"
+    >
+      <button
+        zkChip
+        [selected]="!query().category"
+        (click)="pickCategory(null)"
+      >
+        {{ i18n.t('search.allCategories') }}
+      </button>
+      @if (categories.hasValue()) { @for (category of categories.value(); track
+      category) {
+      <button
+        zkChip
+        [selected]="query().category === category"
+        (click)="pickCategory(category)"
+      >
+        {{ i18n.term('categories', category) }}
+      </button>
+      } }
+    </div>
+
+    <div class="area">
+      <label class="zk-visually-hidden" for="search-area"
+        >{{ i18n.t('search.areaLabel') }}</label
+      >
+      <select
+        zkInput
+        id="search-area"
+        class="area-select"
+        (change)="pickArea($event)"
+      >
+        <option value="" [selected]="!query().area">
+          {{ i18n.t('search.allAreas') }}
+        </option>
+        @if (areas.hasValue()) { @for (area of areas.value(); track area) {
+        <option [value]="area" [selected]="query().area === area">
+          {{ i18n.term('areas', area) }}
+        </option>
+        } }
+      </select>
+    </div>
+  </div>
+
+  <section class="results" aria-labelledby="results-title">
+    <div class="section-head">
+      <h2 id="results-title" class="section-title">{{ heading() }}</h2>
+      <span class="count" aria-live="polite">
+        @if (results.hasValue() && !results.isLoading()) { {{
+        i18n.plural('count.recipes', hits().length) }} }
+      </span>
+    </div>
+
+    @if (results.error()) {
+    <zk-error-state (retry)="results.reload()" />
+    } @else if (results.isLoading() && !results.hasValue()) {
+    <div class="grid" aria-busy="true">
+      @for (i of skeletons; track i) {
+      <div class="card-skeleton" aria-hidden="true">
+        <zk-skeleton
+          aspectRatio="4 / 3"
+          [height]="null"
+          radius="var(--zk-radius-card)"
+        />
+        <zk-skeleton width="80%" height="1.1em" />
+        <zk-skeleton width="50%" height="0.9em" />
+      </div>
+      }
+    </div>
+    } @else if (hits().length === 0) {
+    <zk-empty-state
+      [heading]="i18n.t('search.emptyTitle')"
+      [text]="i18n.t('search.emptyText')"
+    >
+      @if (hasFilters()) {
+      <button type="button" zkButton="secondary" (click)="clearFilters()">
+        {{ i18n.t('search.clearFilters') }}
+      </button>
+      }
+    </zk-empty-state>
+    <div class="suggest">
+      <h3 class="suggest-title">{{ i18n.t('search.tryCategory') }}</h3>
+      <div class="chips">
+        @for (category of suggested; track category) {
+        <button zkChip (click)="pickCategory(category)">
+          {{ i18n.term('categories', category) }}
+        </button>
+        }
+      </div>
+    </div>
+    } @else {
+    <div
+      class="grid"
+      [class.is-refreshing]="results.isLoading()"
+      [attr.aria-busy]="results.isLoading()"
+    >
+      @for (card of visible(); track card.link[1]) {
+      <zk-recipe-card [recipe]="card" [priority]="$index < 4" />
+      }
+    </div>
+    @if (hits().length > visible().length) {
+    <div class="more">
+      <button type="button" zkButton="secondary" (click)="showMore()">
+        {{ i18n.t('search.showMore') }}
+      </button>
+    </div>
+    } }
+  </section>
+</div>

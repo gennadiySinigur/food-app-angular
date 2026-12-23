@@ -4,6 +4,7 @@ import { Observable, map, shareReplay } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import type {
+  MealAreasResponse,
   MealCategory,
   MealCategoriesResponse,
   MealDetails,
@@ -35,6 +36,49 @@ export class MealDbService {
         })
         .pipe(map((res) => res.meals ?? [])),
     );
+  }
+
+  areas(): Observable<string[]> {
+    return this.cached('areas', () =>
+      this.http
+        .get<MealAreasResponse>(`${this.baseUrl}/list.php`, {
+          params: { a: 'list' },
+        })
+        .pipe(
+          map((res) =>
+            (res.meals ?? [])
+              .map((m) => m.strArea)
+              .filter((a) => a && a !== 'Unknown'),
+          ),
+        ),
+    );
+  }
+
+  byArea(area: string): Observable<MealSummary[]> {
+    return this.cached(`a:${area}`, () =>
+      this.http
+        .get<MealList>(`${this.baseUrl}/filter.php`, { params: { a: area } })
+        .pipe(map((res) => res.meals ?? [])),
+    );
+  }
+
+  /** Search by recipe name (English only). An empty name returns a general selection. */
+  search(name: string): Observable<MealDetails[]> {
+    const q = name.trim().toLowerCase();
+    return this.cached(`s:${q}`, () =>
+      this.http
+        .get<MealDetailsResponse>(`${this.baseUrl}/search.php`, {
+          params: { s: q },
+        })
+        .pipe(map((res) => res.meals ?? [])),
+    );
+  }
+
+  /** A random recipe. Not cached: every call is a new idea. */
+  random(): Observable<MealDetails | null> {
+    return this.http
+      .get<MealDetailsResponse>(`${this.baseUrl}/random.php`)
+      .pipe(map((res) => res.meals?.[0] ?? null));
   }
 
   details(id: string): Observable<MealDetails | null> {
