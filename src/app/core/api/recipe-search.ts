@@ -3,6 +3,7 @@ import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { I18nService } from '../i18n/i18n.service';
 import type { MealDetails, MealSummary } from '../models/meal-db';
+import { canonicalArea } from './areas';
 import { MealDbService } from './meal-db.service';
 
 export interface SearchQuery {
@@ -31,7 +32,7 @@ export function hitFromDetails(meal: MealDetails): RecipeHit {
     name: meal.strMeal,
     image: meal.strMealThumb || null,
     category: meal.strCategory || null,
-    area: meal.strArea || null,
+    area: canonicalArea(meal.strArea),
   };
 }
 
@@ -75,13 +76,13 @@ export class RecipeSearchService {
       const asCategory = category ? null : this.i18n.findTerm('categories', q);
       const asArea = area || asCategory ? null : this.i18n.findTerm('areas', q);
       if (asCategory) {
-        return { q: '', category: asCategory, area };
+        return { q: '', category: asCategory, area: canonicalArea(area) };
       }
       if (asArea) {
         return { q: '', category, area: asArea };
       }
     }
-    return { q, category: category || null, area: area || null };
+    return { q, category: category || null, area: canonicalArea(area) };
   }
 
   run(raw: SearchQuery): Observable<SearchResult> {
@@ -98,7 +99,7 @@ export class RecipeSearchService {
               .filter(
                 (m) =>
                   (!category || m.strCategory === category) &&
-                  (!area || m.strArea === area),
+                  (!area || canonicalArea(m.strArea) === area),
               )
               .map(hitFromDetails),
           ),
@@ -152,7 +153,8 @@ export class RecipeSearchService {
   meta(hit: Pick<RecipeHit, 'category' | 'area'>): string {
     return [
       hit.category && this.i18n.term('categories', hit.category),
-      hit.area && this.i18n.term('areas', hit.area),
+      canonicalArea(hit.area) &&
+        this.i18n.term('areas', canonicalArea(hit.area) as string),
     ]
       .filter(Boolean)
       .join(this.i18n.t('recipe.metaSeparator'));

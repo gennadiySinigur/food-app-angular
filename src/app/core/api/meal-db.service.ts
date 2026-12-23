@@ -4,7 +4,6 @@ import { Observable, map, shareReplay } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import type {
-  MealAreasResponse,
   MealCategory,
   MealCategoriesResponse,
   MealDetails,
@@ -35,22 +34,6 @@ export class MealDbService {
           params: { c: category },
         })
         .pipe(map((res) => res.meals ?? [])),
-    );
-  }
-
-  areas(): Observable<string[]> {
-    return this.cached('areas', () =>
-      this.http
-        .get<MealAreasResponse>(`${this.baseUrl}/list.php`, {
-          params: { a: 'list' },
-        })
-        .pipe(
-          map((res) =>
-            (res.meals ?? [])
-              .map((m) => m.strArea)
-              .filter((a) => a && a !== 'Unknown'),
-          ),
-        ),
     );
   }
 

@@ -57,7 +57,6 @@ export function provideFakeMealDb(data: FakeMealDbData = {}): Provider {
           strCategoryDescription: '',
         })),
       ),
-    areas: () => respond(['British', 'Italian']),
     search: (q: string) => respond(data.search?.[q.trim().toLowerCase()] ?? []),
     byCategory: (c: string) => respond(data.byCategory?.[c] ?? []),
     byArea: (a: string) => respond(data.byArea?.[a] ?? []),
