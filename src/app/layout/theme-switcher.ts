@@ -7,10 +7,7 @@ import {
 } from '@angular/core';
 
 import { I18nService } from '../core/i18n/i18n.service';
-import {
-  ThemePreference,
-  ThemeService,
-} from '../core/theme/theme.service';
+import { ThemePreference, ThemeService } from '../core/theme/theme.service';
 import { Icon, IconName } from '../ui/icon';
 
 const ICON: Record<ThemePreference, IconName> = {
