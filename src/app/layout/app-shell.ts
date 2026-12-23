@@ -17,6 +17,8 @@ import { Icon } from '../ui/icon';
 import { ToastOutlet, ToastService } from '../ui/toast';
 import { LanguageSwitcher } from './language-switcher';
 import { ProfileMenu } from './profile-menu';
+import { ThemeSwitcher } from './theme-switcher';
+import { ThemeService } from '../core/theme/theme.service';
 
 @Component({
   selector: 'zk-app-shell',
@@ -29,6 +31,7 @@ import { ProfileMenu } from './profile-menu';
     ToastOutlet,
     LanguageSwitcher,
     ProfileMenu,
+    ThemeSwitcher,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-shell.html',
@@ -53,6 +56,9 @@ export class AppShell {
   );
 
   constructor() {
+    // Start the theme even on pages without a switcher (cooking mode).
+    inject(ThemeService);
+
     // Auth0 sends sign-in failures back as ?error=… on the callback. Say so
     // instead of leaving the user on the page with the Log in button again.
     // "login_required" only means there is no session yet, which is normal.

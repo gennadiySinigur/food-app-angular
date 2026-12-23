@@ -20,6 +20,13 @@ export const ro: Dictionary = {
     signedInAs: 'Conectat ca {name}',
     loginFailed: 'Nu te-am putut conecta. Încearcă din nou peste un minut.',
   },
+  theme: {
+    label: 'Temă',
+    current: 'Temă: {name}',
+    system: 'Ca pe dispozitiv',
+    light: 'Luminoasă',
+    dark: 'Întunecată',
+  },
   language: {
     label: 'Limba',
     en: 'English',

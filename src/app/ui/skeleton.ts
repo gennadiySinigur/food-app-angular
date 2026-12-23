@@ -19,7 +19,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       background-image: linear-gradient(
         90deg,
         transparent 0,
-        rgb(255 255 255 / 0.45) 50%,
+        var(--zk-shimmer) 50%,
         transparent 100%
       );
       background-size: 200% 100%;

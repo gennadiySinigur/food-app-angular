@@ -14,6 +14,7 @@ import { MealDbService } from '../core/api/meal-db.service';
 import { RecipeSearchService, hitFromDetails } from '../core/api/recipe-search';
 import { I18nService } from '../core/i18n/i18n.service';
 import { LanguageSwitcher } from '../layout/language-switcher';
+import { ThemeSwitcher } from '../layout/theme-switcher';
 import { ProfileMenu } from '../layout/profile-menu';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
@@ -36,6 +37,7 @@ const GRID_SIZE = 12;
     Skeleton,
     ErrorState,
     LanguageSwitcher,
+    ThemeSwitcher,
     ProfileMenu,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
