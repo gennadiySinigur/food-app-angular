@@ -18,6 +18,7 @@ export const ro: Dictionary = {
     logout: 'Deconectare',
     profile: 'Profil',
     signedInAs: 'Conectat ca {name}',
+    loginFailed: 'Nu te-am putut conecta. Încearcă din nou peste un minut.',
   },
   language: {
     label: 'Limba',

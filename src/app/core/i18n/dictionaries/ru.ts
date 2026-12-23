@@ -18,6 +18,7 @@ export const ru: Dictionary = {
     logout: 'Выйти',
     profile: 'Профиль',
     signedInAs: 'Вы вошли как {name}',
+    loginFailed: 'Не удалось войти. Попробуйте ещё раз через минуту.',
   },
   language: {
     label: 'Язык',

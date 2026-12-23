@@ -23,6 +23,7 @@ export const en = {
     logout: 'Log out',
     profile: 'Profile',
     signedInAs: 'Signed in as {name}',
+    loginFailed: 'We couldn’t sign you in. Try again in a minute.',
   },
   language: {
     label: 'Language',

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@auth0/auth0-angular';
 
-import { provideFakeAuth } from '../../testing/auth';
+import { fakeAuthErrors, provideFakeAuth } from '../../testing/auth';
 import { I18nService } from '../core/i18n/i18n.service';
 import { AppShell } from './app-shell';
 
@@ -61,5 +61,32 @@ describe('AppShell', () => {
       .nativeElement as HTMLElement;
     expect(el.querySelector('button[aria-label="Profile"]')).not.toBeNull();
     expect(el.textContent).not.toContain('Log in');
+  });
+
+  it('says so when Auth0 rejects the sign-in', async () => {
+    const fixture = await render();
+    fakeAuthErrors.next(
+      Object.assign(new Error('Client is not authorized'), {
+        error: 'invalid_request',
+      }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')
+        ?.textContent,
+    ).toContain('couldn’t sign you in');
+  });
+
+  it('stays quiet when there is simply no session yet', async () => {
+    const fixture = await render();
+    fakeAuthErrors.next(
+      Object.assign(new Error('Login required'), { error: 'login_required' }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.toast'),
+    ).toBeNull();
   });
 });
