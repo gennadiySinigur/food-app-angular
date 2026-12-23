@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import type { RecipeInput } from '../models/recipe';
 
 const PREFIX = 'zk.draft.';
+const CREATE_KEY = 'zk.createKey';
 
 export interface RecipeDraft {
   recipe: RecipeInput;
@@ -58,6 +59,37 @@ export class RecipeDrafts {
   clear(key: string): void {
     try {
       this.storage?.removeItem(PREFIX + key);
+    } catch {
+      // Nothing to clear.
+    }
+  }
+
+  /**
+   * The key for creating the new recipe being drafted. It stays the same
+   * across retries and reloads until the recipe is saved, so a save that
+   * timed out but reached the server can't create a second copy.
+   */
+  createKey(): string {
+    try {
+      const existing = this.storage?.getItem(CREATE_KEY);
+      if (existing) {
+        return existing;
+      }
+    } catch {
+      // Fall through to a fresh key.
+    }
+    const key = crypto.randomUUID();
+    try {
+      this.storage?.setItem(CREATE_KEY, key);
+    } catch {
+      // Without storage the key still covers retries on this page.
+    }
+    return key;
+  }
+
+  clearCreateKey(): void {
+    try {
+      this.storage?.removeItem(CREATE_KEY);
     } catch {
       // Nothing to clear.
     }

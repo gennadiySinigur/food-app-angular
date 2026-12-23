@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -7,6 +8,7 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { throwError } from 'rxjs';
 
 import { provideFakeMealDb } from '../../../testing/meal-db';
 import {
@@ -119,15 +121,43 @@ describe('RecipeFormPage', () => {
     await submit(harness);
     await settle(harness);
 
-    expect(api.create).toHaveBeenCalledWith({
-      title: 'Tomato soup',
-      category: null,
-      imageAddress: null,
-      ingredients: [{ name: 'Tomatoes', measure: '1 kg' }],
-      steps: ['Simmer for 20 minutes.'],
-    });
+    expect(api.create).toHaveBeenCalledWith(
+      {
+        title: 'Tomato soup',
+        category: null,
+        imageAddress: null,
+        ingredients: [{ name: 'Tomatoes', measure: '1 kg' }],
+        steps: ['Simmer for 20 minutes.'],
+      },
+      expect.any(String),
+    );
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
     expect(localStorage.getItem('zk.draft.new')).toBeNull();
+    expect(localStorage.getItem('zk.createKey')).toBeNull();
+  });
+
+  // A save can time out while the waking server still creates the recipe.
+  it('retries a failed create with the same key', async () => {
+    const harness = await open('/my-recipes/new');
+    api.create.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 504 })),
+    );
+    type(q(harness, '#recipe-title'), 'Tea');
+    type(q(harness, '.ing-name'), 'Water');
+    type(q(harness, '.step-text'), 'Boil the water.');
+    await settle(harness);
+
+    await submit(harness);
+    await settle(harness);
+    expect(TestBed.inject(Location).path()).toBe('/my-recipes/new');
+    await submit(harness);
+    await settle(harness);
+
+    const keys = api.create.mock.calls.map((call) => call[1]);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
   });
 
   it('rejects a photo link that is not http or https', async () => {

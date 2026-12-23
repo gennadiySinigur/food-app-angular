@@ -269,7 +269,11 @@
         class="cancel"
         >{{ i18n.t('recipeForm.cancel') }}</a
       >
-      @if (draftSaved() && dirty()) {
+      @if (slowSave()) {
+      <span class="muted waking" role="status"
+        >{{ i18n.t('myRecipes.waking') }}</span
+      >
+      } @else if (draftSaved() && dirty()) {
       <span class="muted draft-note" role="status"
         >{{ i18n.t('recipeForm.draftSaved') }}</span
       >
