@@ -3,41 +3,38 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import type { MyRecipe, MyRecipeWithId } from '../models/recipe';
+import type { MyRecipe, RecipeInput } from '../models/recipe';
 
-/** The user's own recipes in food-api. Endpoints are unchanged from the old app. */
+/**
+ * The signed-in user's own recipes in food-api. The Auth0 interceptor adds the
+ * access token; the API only ever returns the caller's recipes.
+ */
 @Injectable({ providedIn: 'root' })
 export class MyRecipesService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.myRecipesBaseUrl}/my-recipes`;
 
-  getAll(): Observable<MyRecipeWithId[]> {
-    return this.http.get<MyRecipeWithId[]>(this.baseUrl);
+  list(): Observable<MyRecipe[]> {
+    return this.http.get<MyRecipe[]>(this.baseUrl);
   }
 
-  getById(id: string): Observable<MyRecipeWithId> {
-    return this.http.get<MyRecipeWithId>(
-      `${this.baseUrl}/${encodeURIComponent(id)}`,
-    );
+  get(id: string): Observable<MyRecipe> {
+    return this.http.get<MyRecipe>(this.url(id));
   }
 
-  create(recipe: MyRecipe): Observable<MyRecipeWithId> {
-    return this.http.post<MyRecipeWithId>(`${this.baseUrl}/add`, recipe);
+  create(recipe: RecipeInput): Observable<MyRecipe> {
+    return this.http.post<MyRecipe>(this.baseUrl, recipe);
   }
 
-  update(id: string, recipe: MyRecipe): Observable<MyRecipeWithId> {
-    return this.http.put<MyRecipeWithId>(
-      `${this.baseUrl}/${encodeURIComponent(id)}/update`,
-      {
-        ...recipe,
-        id,
-      },
-    );
+  update(id: string, recipe: RecipeInput): Observable<MyRecipe> {
+    return this.http.put<MyRecipe>(this.url(id), recipe);
   }
 
   delete(id: string): Observable<void> {
-    return this.http.delete<void>(
-      `${this.baseUrl}/${encodeURIComponent(id)}/delete`,
-    );
+    return this.http.delete<void>(this.url(id));
+  }
+
+  private url(id: string): string {
+    return `${this.baseUrl}/${encodeURIComponent(id)}`;
   }
 }

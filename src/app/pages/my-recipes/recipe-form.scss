@@ -1,0 +1,250 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-6);
+  max-width: 1088px;
+  padding-block: var(--zk-space-4) var(--zk-space-8);
+
+  @media (min-width: 768px) {
+    gap: 28px;
+    padding-block: var(--zk-space-5) var(--zk-space-16);
+  }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zk-space-1);
+  min-height: var(--zk-hit);
+  margin-left: -6px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.title {
+  margin-top: var(--zk-space-1);
+  font-size: var(--zk-text-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+
+  @media (min-width: 768px) {
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-4);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zk-space-2) var(--zk-space-4);
+  padding: var(--zk-space-3) var(--zk-space-4);
+  border-radius: var(--zk-radius-control);
+  background: var(--zk-bg-subtle);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-6);
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--zk-space-8) var(--zk-space-16);
+}
+
+.main-col {
+  flex: 2 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+// On phones the photo comes after the name and category, as in the mockup's order of importance.
+.side-col {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-4);
+
+  @media (min-width: 768px) {
+    position: sticky;
+    top: var(--zk-space-6);
+  }
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-title {
+  font-size: 1.25rem;
+}
+
+.row-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredient-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  gap: var(--zk-space-2) var(--zk-space-1);
+  align-items: center;
+  padding-bottom: 10px;
+
+  .ing-name {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 768px) {
+    grid-template-columns: minmax(0, 1fr) minmax(72px, 140px) 44px 44px;
+    gap: var(--zk-space-2);
+    padding-bottom: 0;
+
+    .ing-name {
+      grid-column: auto;
+    }
+  }
+}
+
+.step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zk-space-1);
+
+  @media (min-width: 768px) {
+    gap: var(--zk-space-2);
+  }
+}
+
+.step-number {
+  flex: none;
+  width: 22px;
+  padding-top: 12px;
+  color: var(--zk-accent);
+  font-weight: 700;
+}
+
+.step-text {
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+  min-height: 4.5em;
+}
+
+.step-buttons {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+
+  @media (min-width: 768px) {
+    flex-direction: row;
+  }
+}
+
+.row-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--zk-hit);
+  height: var(--zk-hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--zk-radius-control);
+  background: transparent;
+  color: var(--zk-text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--zk-bg-subtle);
+    color: var(--zk-text);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.add-row {
+  align-self: flex-start;
+}
+
+.error {
+  color: var(--zk-danger);
+  font-size: var(--zk-text-sm);
+  font-weight: 600;
+}
+
+.preview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--zk-radius-card);
+  background: var(--zk-bg-subtle);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.preview-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--zk-space-6);
+  color: var(--zk-text-muted);
+  text-align: center;
+}
+
+// The save bar stays in reach above the phone tab bar.
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--zk-space-4);
+  padding-top: var(--zk-space-6);
+  border-top: 1px solid var(--zk-divider);
+
+  @media (max-width: 767.98px) {
+    position: sticky;
+    z-index: 10;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    margin-inline: calc(-1 * var(--zk-space-4));
+    padding: var(--zk-space-3) var(--zk-space-4);
+    background: var(--zk-bg);
+
+    .save {
+      flex: 1 1 auto;
+    }
+  }
+}
+
+.muted {
+  color: var(--zk-text-muted);
+  font-size: var(--zk-text-sm);
+}

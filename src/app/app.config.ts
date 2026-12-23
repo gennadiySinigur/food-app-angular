@@ -1,4 +1,8 @@
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import {
+  provideHttpClient,
+  withFetch,
+  withInterceptors,
+} from '@angular/common/http';
 import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
@@ -9,7 +13,7 @@ import {
   withComponentInputBinding,
   withInMemoryScrolling,
 } from '@angular/router';
-import { provideAuth0 } from '@auth0/auth0-angular';
+import { authHttpInterceptorFn, provideAuth0 } from '@auth0/auth0-angular';
 
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
@@ -27,12 +31,24 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
-    provideHttpClient(withFetch()),
+    provideHttpClient(withFetch(), withInterceptors([authHttpInterceptorFn])),
     provideAuth0({
       domain: environment.auth0.domain,
       clientId: environment.auth0.clientId,
       authorizationParams: {
         redirect_uri: window.location.origin,
+        audience: environment.auth0.audience,
+      },
+      // Browsers block the third-party cookie that silent sign-in relies on, so
+      // the session is kept in this browser instead: it survives a reload or a
+      // new tab. Refresh tokens renew it once the API allows offline access;
+      // until then the hidden-iframe check is the fallback.
+      cacheLocation: 'localstorage',
+      useRefreshTokens: true,
+      useRefreshTokensFallback: true,
+      // Only calls to food-api carry the access token; TheMealDB never sees it.
+      httpInterceptor: {
+        allowedList: [`${environment.myRecipesBaseUrl}/*`],
       },
     }),
   ],

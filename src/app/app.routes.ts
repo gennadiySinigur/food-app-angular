@@ -1,8 +1,9 @@
 import { Routes } from '@angular/router';
 
 import { requireLogin } from './core/auth/auth.guard';
+import { confirmLeave } from './pages/my-recipes/confirm-leave';
 
-const placeholder = () => import('./pages/placeholder');
+const recipeForm = () => import('./pages/my-recipes/recipe-form');
 
 export const routes: Routes = [
   {
@@ -41,26 +42,24 @@ export const routes: Routes = [
       {
         path: '',
         title: 'myRecipes.title',
-        loadComponent: placeholder,
-        data: { titleKey: 'myRecipes.title' },
+        loadComponent: () => import('./pages/my-recipes/my-recipes'),
       },
       {
         path: 'new',
-        title: 'newRecipe.title',
-        loadComponent: placeholder,
-        data: { titleKey: 'newRecipe.title' },
+        title: 'recipeForm.newTitle',
+        loadComponent: recipeForm,
+        canDeactivate: [confirmLeave],
       },
       {
         path: ':id',
         title: 'recipe.title',
-        loadComponent: placeholder,
-        data: { titleKey: 'recipe.title' },
+        loadComponent: () => import('./pages/my-recipes/my-recipe'),
       },
       {
         path: ':id/edit',
-        title: 'recipe.title',
-        loadComponent: placeholder,
-        data: { titleKey: 'recipe.title' },
+        title: 'recipeForm.editTitle',
+        loadComponent: recipeForm,
+        canDeactivate: [confirmLeave],
       },
     ],
   },

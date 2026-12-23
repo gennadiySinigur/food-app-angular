@@ -1,0 +1,104 @@
+<div class="zk-container page">
+  <div class="head">
+    <h1 class="title">{{ i18n.t('myRecipes.title') }}</h1>
+    <a routerLink="/my-recipes/new" zkButton="primary" class="add">
+      <zk-icon name="plus" />
+      {{ i18n.t('nav.addRecipe') }}
+    </a>
+  </div>
+
+  @if (recipes.error()) {
+  <zk-error-state (retry)="recipes.reload()" />
+  } @else if (recipes.isLoading() && !recipes.hasValue()) {
+  <div class="list" aria-busy="true">
+    @for (i of skeletons; track i) {
+    <div class="item" aria-hidden="true">
+      <zk-skeleton
+        class="thumb"
+        [height]="null"
+        radius="var(--zk-radius-card)"
+      />
+      <div class="body">
+        <zk-skeleton width="70%" height="1.1em" />
+        <zk-skeleton width="40%" height="0.9em" />
+      </div>
+    </div>
+    }
+  </div>
+  @if (slow()) {
+  <p class="waking" role="status">{{ i18n.t('myRecipes.waking') }}</p>
+  } } @else if (all().length === 0) {
+  <zk-empty-state
+    [heading]="i18n.t('myRecipes.emptyTitle')"
+    [text]="i18n.t('myRecipes.emptyText')"
+  >
+    <a routerLink="/my-recipes/new" zkButton="primary"
+      >{{ i18n.t('myRecipes.emptyAction') }}</a
+    >
+  </zk-empty-state>
+  } @else {
+  <div class="search">
+    <label class="label" for="my-search"
+      >{{ i18n.t('myRecipes.searchLabel') }}</label
+    >
+    <input
+      id="my-search"
+      type="search"
+      zkInput
+      autocomplete="off"
+      [placeholder]="i18n.t('myRecipes.searchPlaceholder')"
+      [value]="query()"
+      (input)="onSearch($event)"
+    />
+  </div>
+
+  @if (shown().length) {
+  <ul class="list">
+    @for (recipe of shown(); track recipe.id) {
+    <li class="item">
+      <a
+        class="thumb"
+        [routerLink]="['/my-recipes', recipe.id]"
+        tabindex="-1"
+        aria-hidden="true"
+      >
+        @if (photo(recipe); as src) {
+        <img [src]="src" alt="" loading="lazy" decoding="async" />
+        } @else {
+        <span class="fallback"
+          >{{ recipe.title.trim().charAt(0).toUpperCase() }}</span
+        >
+        }
+      </a>
+      <div class="body">
+        <h2 class="name">
+          <a [routerLink]="['/my-recipes', recipe.id]">{{ recipe.title }}</a>
+        </h2>
+        @if (category(recipe); as cat) {
+        <span class="meta">{{ cat }}</span>
+        }
+        <div class="actions">
+          <a
+            class="action"
+            [routerLink]="['/my-recipes', recipe.id, 'edit']"
+            [attr.aria-label]="i18n.t('myRecipes.editLabel', { name: recipe.title })"
+            >{{ i18n.t('myRecipes.edit') }}</a
+          >
+          <button
+            type="button"
+            class="action action--muted"
+            [attr.aria-disabled]="deleting().has(recipe.id) || null"
+            [attr.aria-label]="i18n.t('myRecipes.deleteLabel', { name: recipe.title })"
+            (click)="remove(recipe)"
+          >
+            {{ i18n.t('myRecipes.delete') }}
+          </button>
+        </div>
+      </div>
+    </li>
+    }
+  </ul>
+  } @else {
+  <p class="no-match" role="status">{{ i18n.t('myRecipes.noMatch') }}</p>
+  } }
+</div>

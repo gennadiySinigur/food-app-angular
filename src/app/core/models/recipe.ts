@@ -1,17 +1,28 @@
+export interface IngredientLine {
+  name: string;
+  measure: string | null;
+}
+
+/** A recipe the signed-in user keeps in food-api. */
+export interface MyRecipe {
+  id: string;
+  title: string;
+  category: string | null;
+  imageAddress: string | null;
+  ingredients: IngredientLine[];
+  steps: string[];
+  createdDate?: string | null;
+  lastUpdatedDate?: string | null;
+}
+
+/** What the form sends to food-api for a new or changed recipe. */
+export type RecipeInput = Omit<
+  MyRecipe,
+  'id' | 'createdDate' | 'lastUpdatedDate'
+>;
+
+/** An ingredient read from TheMealDB, where the measure is always text. */
 export interface Ingredient {
   name: string;
   measure: string;
-}
-
-/** A recipe the user keeps in food-api. */
-export interface MyRecipe {
-  title: string;
-  category: string;
-  imageAddress: string;
-  instruction: string;
-  ingredients: Ingredient[];
-}
-
-export interface MyRecipeWithId extends MyRecipe {
-  id: string;
 }
