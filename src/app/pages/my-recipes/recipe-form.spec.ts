@@ -178,6 +178,26 @@ describe('RecipeFormPage', () => {
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/new');
   });
 
+  it('cancels back to the recipe without saving', async () => {
+    const harness = await open('/my-recipes/7/edit');
+    q<HTMLAnchorElement>(harness, 'a.cancel').click();
+    await settle(harness);
+
+    expect(TestBed.inject(Location).path()).toBe('/my-recipes/7');
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it('names whether a row button acts on an ingredient or a step', async () => {
+    const harness = await open('/my-recipes/7/edit');
+    const labels = Array.from(
+      el(harness).querySelectorAll('button[aria-label]'),
+      (b) => b.getAttribute('aria-label'),
+    );
+    expect(labels).toContain('Remove ingredient 1');
+    expect(labels).toContain('Remove step 1');
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
   it('edits an existing recipe in place', async () => {
     const harness = await open('/my-recipes/7/edit');
     expect(q<HTMLInputElement>(harness, '#recipe-title').value).toBe(

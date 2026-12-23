@@ -119,7 +119,7 @@
                 class="row-btn"
                 [id]="'ing-up-' + row.key"
                 [disabled]="first"
-                [attr.aria-label]="i18n.t('recipeForm.moveUp', { n: i + 1 })"
+                [attr.aria-label]="i18n.t('recipeForm.moveIngredientUp', { n: i + 1 })"
                 (click)="moveIngredientUp(i)"
               >
                 <zk-icon name="arrowUp" [size]="20" />
@@ -128,7 +128,7 @@
                 type="button"
                 class="row-btn"
                 [disabled]="ingredients().length < 2"
-                [attr.aria-label]="i18n.t('recipeForm.remove', { n: i + 1 })"
+                [attr.aria-label]="i18n.t('recipeForm.removeIngredient', { n: i + 1 })"
                 (click)="removeIngredient(i)"
               >
                 <zk-icon name="x" [size]="20" />
@@ -180,7 +180,7 @@
                   class="row-btn"
                   [id]="'step-up-' + row.key"
                   [disabled]="first"
-                  [attr.aria-label]="i18n.t('recipeForm.moveUp', { n: i + 1 })"
+                  [attr.aria-label]="i18n.t('recipeForm.moveStepUp', { n: i + 1 })"
                   (click)="moveStepUp(i)"
                 >
                   <zk-icon name="arrowUp" [size]="20" />
@@ -189,7 +189,7 @@
                   type="button"
                   class="row-btn"
                   [disabled]="steps().length < 2"
-                  [attr.aria-label]="i18n.t('recipeForm.remove', { n: i + 1 })"
+                  [attr.aria-label]="i18n.t('recipeForm.removeStep', { n: i + 1 })"
                   (click)="removeStep(i)"
                 >
                   <zk-icon name="x" [size]="20" />
@@ -263,6 +263,12 @@
       >
         {{ saving() ? i18n.t('recipeForm.saving') : i18n.t('recipeForm.save') }}
       </button>
+      <a
+        [routerLink]="isEdit() ? ['/my-recipes', id()] : '/my-recipes'"
+        zkButton="ghost"
+        class="cancel"
+        >{{ i18n.t('recipeForm.cancel') }}</a
+      >
       @if (draftSaved() && dirty()) {
       <span class="muted draft-note" role="status"
         >{{ i18n.t('recipeForm.draftSaved') }}</span
