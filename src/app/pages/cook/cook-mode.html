@@ -61,6 +61,10 @@
     }
   </div>
 
+  @if (awake()) {
+  <p class="awake">{{ i18n.t('cook.awake') }}</p>
+  }
+
   <div class="nav">
     <button
       type="button"
@@ -75,8 +79,4 @@
       {{ nextLabel() }}
     </button>
   </div>
-
-  @if (awake()) {
-  <p class="awake">{{ i18n.t('cook.awake') }}</p>
-  }
 </div>
