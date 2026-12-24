@@ -25,6 +25,13 @@ export const en = {
     signedInAs: 'Signed in as {name}',
     loginFailed: 'We couldn’t sign you in. Try again in a minute.',
   },
+  theme: {
+    label: 'Theme',
+    current: 'Theme: {name}',
+    system: 'Match device',
+    light: 'Light',
+    dark: 'Dark',
+  },
   language: {
     label: 'Language',
     en: 'English',

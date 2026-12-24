@@ -29,6 +29,10 @@
   --zk-shadow-pop:
     0 12px 32px rgb(28 25 23 / 0.16), 0 2px 6px rgb(28 25 23 / 0.08);
   --zk-backdrop: rgb(28 25 23 / 0.48);
+  --zk-inverse-success: #86d39b;
+  --zk-inverse-danger: #f19999;
+  --zk-inverse-hover: rgb(255 255 255 / 0.12);
+  --zk-shimmer: rgb(255 255 255 / 0.45);
 
   // Type
   --zk-font:
@@ -67,7 +71,8 @@
   --zk-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-// Dark theme tokens are ready; the theme is switched on in phase 6.
+// Dark theme. ThemeService (and the script in index.html) sets data-theme
+// on <html> from the device setting or the user's choice.
 [data-theme="dark"] {
   color-scheme: dark;
   --zk-bg: #1a1715;
@@ -91,6 +96,11 @@
   --zk-inverse-text: #1a1715;
   --zk-focus: #f2a07b;
   --zk-backdrop: rgb(0 0 0 / 0.6);
+  --zk-shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
+  --zk-inverse-success: #166534;
+  --zk-inverse-danger: #b91c1c;
+  --zk-inverse-hover: rgb(0 0 0 / 0.08);
+  --zk-shimmer: rgb(255 255 255 / 0.06);
 }
 
 @media (prefers-reduced-motion: reduce) {

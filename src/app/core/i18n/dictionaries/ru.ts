@@ -20,6 +20,13 @@ export const ru: Dictionary = {
     signedInAs: 'Вы вошли как {name}',
     loginFailed: 'Не удалось войти. Попробуйте ещё раз через минуту.',
   },
+  theme: {
+    label: 'Тема',
+    current: 'Тема: {name}',
+    system: 'Как на устройстве',
+    light: 'Светлая',
+    dark: 'Тёмная',
+  },
   language: {
     label: 'Язык',
     en: 'English',

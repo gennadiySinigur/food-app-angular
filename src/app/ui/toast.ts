@@ -120,10 +120,10 @@ export class ToastService {
       }
     }
     .toast--success zk-icon {
-      color: #86d39b;
+      color: var(--zk-inverse-success);
     }
     .toast--error zk-icon {
-      color: #f19999;
+      color: var(--zk-inverse-danger);
     }
     .message {
       flex: 1 1 auto;
@@ -142,7 +142,7 @@ export class ToastService {
       cursor: pointer;
     }
     .close:hover {
-      background: rgb(255 255 255 / 0.12);
+      background: var(--zk-inverse-hover);
     }
   `,
 })
