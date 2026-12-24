@@ -13,12 +13,14 @@ export interface MyRecipe {
   steps: string[];
   createdDate?: string | null;
   lastUpdatedDate?: string | null;
+  /** Raised by food-api with every change. Sent back with an edit, see MyRecipesService. */
+  version?: number;
 }
 
 /** What the form sends to food-api for a new or changed recipe. */
 export type RecipeInput = Omit<
   MyRecipe,
-  'id' | 'createdDate' | 'lastUpdatedDate'
+  'id' | 'createdDate' | 'lastUpdatedDate' | 'version'
 >;
 
 /** An ingredient read from TheMealDB, where the measure is always text. */

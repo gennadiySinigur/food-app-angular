@@ -149,6 +149,12 @@ export const en = {
       'Couldn’t save the recipe. Your draft is kept, so you can try again.',
     saveSessionEnded:
       'Your session has ended. The recipe isn’t saved yet, but your draft will be here after you log in again.',
+    conflict:
+      'This recipe was changed elsewhere, so your text isn’t saved yet. Which version do you want to keep?',
+    keepMine: 'Keep mine',
+    keepOther: 'Keep the other one',
+    openOther: 'See the other one',
+    gone: 'This recipe was deleted elsewhere. Save to add it again.',
     leaveTitle: 'Leave without saving?',
     leaveText: 'Your changes stay as a draft on this device.',
     leave: 'Leave',
@@ -160,14 +166,12 @@ export const en = {
     action: 'Go to Discover',
   },
   states: {
-    loading: 'Loading',
     errorTitle: 'Something went wrong',
     errorText: 'Check your connection and try again.',
     retry: 'Try again',
   },
   dialog: {
     cancel: 'Cancel',
-    close: 'Close',
   },
   toast: {
     dismiss: 'Dismiss',

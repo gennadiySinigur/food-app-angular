@@ -7,11 +7,27 @@ const PREFIX = 'zk.user-draft.';
 /** Drafts from before they had an owner. */
 const OLD_PREFIX = 'zk.draft.';
 
-export interface RecipeDraft {
+/** What a save of the form tells food-api, besides the recipe itself. */
+export interface SaveBase {
+  /** The version of the stored recipe that this text started from; 0 for a new one. */
+  version?: number;
+  /**
+   * Tells food-api that a repeated create is the same recipe, so a save that
+   * timed out but reached the server can't make a second copy. Made by the
+   * first attempt; reused for another recipe, it would overwrite this one.
+   */
+  createKey?: string;
+  /**
+   * What was sent from `version` with no answer that it was saved. If the
+   * stored recipe turns out to be one of these, nobody else edited it: that
+   * save did arrive and only its answer was lost.
+   */
+  sent?: RecipeInput[];
+}
+
+export interface RecipeDraft extends SaveBase {
   recipe: RecipeInput;
   savedAt: number;
-  /** Sent with the first attempt to create this recipe; absent before it. */
-  createKey?: string;
 }
 
 function isDraft(value: unknown): value is RecipeDraft {
@@ -23,6 +39,8 @@ function isDraft(value: unknown): value is RecipeDraft {
   return (
     typeof draft.savedAt === 'number' &&
     (draft.createKey === undefined || typeof draft.createKey === 'string') &&
+    (draft.version === undefined || typeof draft.version === 'number') &&
+    (draft.sent === undefined || Array.isArray(draft.sent)) &&
     !!recipe &&
     typeof recipe.title === 'string' &&
     Array.isArray(recipe.ingredients) &&
@@ -62,14 +80,14 @@ export class RecipeDrafts {
     }
   }
 
-  save(key: string, recipe: RecipeInput, createKey?: string): void {
+  save(key: string, recipe: RecipeInput, base: SaveBase): void {
     try {
       this.storage?.setItem(
         PREFIX + key,
         JSON.stringify({
+          ...base,
           recipe,
           savedAt: Date.now(),
-          createKey,
         } satisfies RecipeDraft),
       );
     } catch {

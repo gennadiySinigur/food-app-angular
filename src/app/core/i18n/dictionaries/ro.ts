@@ -144,6 +144,12 @@ export const ro: Dictionary = {
       'Nu am putut salva rețeta. Ciorna rămâne, așa că poți încerca din nou.',
     saveSessionEnded:
       'Sesiunea a expirat. Rețeta nu este încă salvată, dar găsești ciorna aici după ce te conectezi din nou.',
+    conflict:
+      'Rețeta a fost modificată în altă parte, textul tău nu e salvat încă. Ce variantă păstrezi?',
+    keepMine: 'Varianta mea',
+    keepOther: 'Cealaltă variantă',
+    openOther: 'Vezi cealaltă',
+    gone: 'Rețeta a fost ștearsă în altă parte. Salvează ca să o adaugi din nou.',
     leaveTitle: 'Pleci fără să salvezi?',
     leaveText: 'Modificările rămân ca ciornă pe acest dispozitiv.',
     leave: 'Pleacă',
@@ -155,14 +161,12 @@ export const ro: Dictionary = {
     action: 'Mergi la Descoperă',
   },
   states: {
-    loading: 'Se încarcă',
     errorTitle: 'Ceva n-a mers bine',
     errorText: 'Verifică conexiunea și încearcă din nou.',
     retry: 'Încearcă din nou',
   },
   dialog: {
     cancel: 'Anulează',
-    close: 'Închide',
   },
   toast: {
     dismiss: 'Închide',

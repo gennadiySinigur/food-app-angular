@@ -14,6 +14,7 @@ Find a recipe for tonight and keep your own. Recipes come from [TheMealDB](https
 - **Three languages:** English, Romanian and Russian, switched without a reload. The first visit uses the browser's language.
 - **Light and dark:** follows the device, or pick Light or Dark.
 - **Ended session:** the page asks to log in again and brings you back to it, with an unsaved recipe still in the form.
+- **Edited in two places:** if a recipe was changed on another device in the meantime, the form keeps your text and asks which version to keep. If it was deleted there, you can save your text as a new recipe.
 - **Slow server:** the site starts the sleeping free backend as soon as it opens, says so when a request takes over 5 seconds, repeats a request that was cut off meanwhile, and a repeated save never creates a second copy.
 
 ## Stack
