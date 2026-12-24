@@ -15,7 +15,7 @@
     >
   </zk-empty-state>
   } @else if (recipe.error()) {
-  <zk-error-state (retry)="recipe.reload()" />
+  <zk-load-error [error]="recipe.error()" (retry)="recipe.reload()" />
   } @else if (data(); as r) {
   <article class="recipe">
     <header class="hero">

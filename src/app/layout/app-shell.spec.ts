@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { AuthService } from '@auth0/auth0-angular';
+import { AuthService, AuthenticationError } from '@auth0/auth0-angular';
 
 import { fakeAuthErrors, provideFakeAuth } from '../../testing/auth';
 import { I18nService } from '../core/i18n/i18n.service';
@@ -78,16 +78,30 @@ describe('AppShell', () => {
     ).toContain('couldn’t sign you in');
   });
 
-  it('stays quiet when there is simply no session yet', async () => {
+  // The page that needed the session asks to log in again.
+  it.each(['login_required', 'consent_required', 'invalid_grant'])(
+    'stays quiet when there is no session (%s)',
+    async (error) => {
+      const fixture = await render();
+      fakeAuthErrors.next(Object.assign(new Error('No token'), { error }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.toast'),
+      ).toBeNull();
+    },
+  );
+
+  it('says so when Auth0 refuses the login the user just made', async () => {
     const fixture = await render();
     fakeAuthErrors.next(
-      Object.assign(new Error('Login required'), { error: 'login_required' }),
+      new AuthenticationError('consent_required', 'Consent required', 'state'),
     );
     fixture.detectChanges();
     await fixture.whenStable();
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('.toast'),
-    ).toBeNull();
+    ).not.toBeNull();
   });
 
   it('hides the header, footer and tab bar on bare pages', async () => {

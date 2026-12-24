@@ -10,6 +10,7 @@ import {
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 
+import { provideFakeAuth } from '../../../testing/auth';
 import { provideFakeMealDb } from '../../../testing/meal-db';
 import {
   FakeMyRecipes,
@@ -61,6 +62,7 @@ describe('RecipeFormPage', () => {
           ],
           withComponentInputBinding(),
         ),
+        provideFakeAuth({ sub: 'auth0|ana' }),
         provideFakeMealDb(),
         provideFakeMyRecipes(api),
       ],

@@ -9,6 +9,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '@auth0/auth0-angular';
 
+import { Login } from '../core/auth/login';
 import { I18nService } from '../core/i18n/i18n.service';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
@@ -59,7 +60,7 @@ import { Icon } from '../ui/icon';
         </div>
       </ng-template>
     } @else {
-      <button type="button" zkButton="secondary" (click)="login()">
+      <button type="button" zkButton="secondary" (click)="login.open()">
         <zk-icon name="logIn" />
         {{ i18n.t('auth.login') }}
       </button>
@@ -137,6 +138,7 @@ import { Icon } from '../ui/icon';
 export class ProfileMenu {
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
+  protected readonly login = inject(Login);
   protected readonly i18n = inject(I18nService);
 
   protected readonly user = toSignal(this.auth.user$, { initialValue: null });
@@ -147,15 +149,6 @@ export class ProfileMenu {
   protected readonly initial = computed(
     () => this.displayName().charAt(0).toUpperCase() || '?',
   );
-
-  protected login(): void {
-    this.auth.loginWithRedirect({
-      appState: {
-        target: this.document.location.pathname + this.document.location.search,
-      },
-      authorizationParams: { ui_locales: this.i18n.language() },
-    });
-  }
 
   protected logout(): void {
     this.auth.logout({

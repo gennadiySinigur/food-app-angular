@@ -50,6 +50,10 @@
   background: var(--zk-bg-subtle);
 }
 
+.login-notice {
+  flex: 1 1 100%;
+}
+
 .form {
   display: flex;
   flex-direction: column;

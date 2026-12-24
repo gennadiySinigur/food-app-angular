@@ -53,6 +53,15 @@ describe('retryWhileWaking', () => {
     expect((seen.error as HttpErrorResponse).status).toBe(status);
   });
 
+  it('takes an ended session as the final answer, however long it took', () => {
+    const ended = Object.assign(new Error(), { error: 'login_required' });
+    const seen = run(
+      timer(20_000).pipe(switchMap(() => throwError(() => ended))),
+    );
+    vi.advanceTimersByTime(200_000);
+    expect(seen).toMatchObject({ attempts: 1, error: ended });
+  });
+
   it('keeps trying through quick failures after a slow one, then gives up', () => {
     const seen = run(failAfter(51_000, 0), failAfter(100, 502));
     vi.advanceTimersByTime(RETRY_WINDOW_MS - 1000);

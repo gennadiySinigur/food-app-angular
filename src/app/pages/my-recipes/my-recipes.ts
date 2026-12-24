@@ -16,13 +16,14 @@ import { Button } from '../../ui/button';
 import { Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { Skeleton } from '../../ui/skeleton';
-import { EmptyState, ErrorState } from '../../ui/states';
+import { EmptyState } from '../../ui/states';
 import { safeExternalUrl } from '../recipe';
 import { DeleteRecipe } from './delete-recipe';
+import { LoadError } from './load-error';
 
 @Component({
   selector: 'zk-my-recipes-page',
-  imports: [RouterLink, Button, Icon, Input, Skeleton, EmptyState, ErrorState],
+  imports: [RouterLink, Button, Icon, Input, Skeleton, EmptyState, LoadError],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-recipes.html',
   styleUrl: './my-recipes.scss',

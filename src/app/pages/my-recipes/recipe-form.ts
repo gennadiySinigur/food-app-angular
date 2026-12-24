@@ -19,6 +19,8 @@ import { map } from 'rxjs';
 import { MealDbService } from '../../core/api/meal-db.service';
 import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
+import { Login } from '../../core/auth/login';
+import { sessionEnded } from '../../core/auth/session';
 import { RecipeDrafts } from '../../core/drafts/recipe-drafts';
 import { I18nService } from '../../core/i18n/i18n.service';
 import type { MyRecipe, RecipeInput } from '../../core/models/recipe';
@@ -27,9 +29,10 @@ import { ConfirmService } from '../../ui/dialog';
 import { Field, Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
 import { Skeleton } from '../../ui/skeleton';
-import { EmptyState, ErrorState } from '../../ui/states';
+import { EmptyState } from '../../ui/states';
 import { ToastService } from '../../ui/toast';
 import type { LeavablePage } from './confirm-leave';
+import { LoadError } from './load-error';
 
 interface IngredientRow {
   key: number;
@@ -94,7 +97,7 @@ const EMPTY: RecipeInput = {
     Input,
     Skeleton,
     EmptyState,
-    ErrorState,
+    LoadError,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recipe-form.html',
@@ -102,12 +105,15 @@ const EMPTY: RecipeInput = {
   host: {
     '(window:beforeunload)': 'onBeforeUnload($event)',
     '(window:storage)': 'onStorage($event)',
+    // Back from the login page without logging in.
+    '(window:pageshow)': 'leaving = false',
   },
 })
 export default class RecipeFormPage implements LeavablePage {
   private readonly api = inject(MyRecipesService);
   private readonly mealDb = inject(MealDbService);
   private readonly drafts = inject(RecipeDrafts);
+  private readonly login = inject(Login);
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
@@ -150,13 +156,15 @@ export default class RecipeFormPage implements LeavablePage {
   protected readonly photoTouched = signal(false);
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
+  /** The last save was refused because the session has ended. */
+  protected readonly loginNeeded = signal(false);
   /** A save that takes long is usually the free server waking up. */
   protected readonly slowSave = slowStart(this.saving);
   protected readonly draftRestored = signal(false);
   protected readonly draftSaved = signal(false);
   /** What the form held when it opened or was last saved, to tell if anything changed. */
   private readonly baseline = signal(JSON.stringify(EMPTY));
-  private leaving = false;
+  protected leaving = false;
   /**
    * Tells food-api that a repeated create is the same recipe, so a save that
    * timed out but reached the server can't make a second copy. It belongs to
@@ -413,6 +421,7 @@ export default class RecipeFormPage implements LeavablePage {
     const value = this.value();
     const id = this.id();
     this.saving.set(true);
+    this.loginNeeded.set(false);
     if (!id) {
       // Stored before sending, so closing the page mid-save keeps the key.
       this.createKey ??= crypto.randomUUID();
@@ -431,11 +440,24 @@ export default class RecipeFormPage implements LeavablePage {
           replaceUrl: !id,
         });
       },
-      error: () => {
+      error: (error: unknown) => {
         this.saving.set(false);
-        this.toasts.error(this.i18n.t('recipeForm.saveFailed'));
+        if (sessionEnded(error)) {
+          this.loginNeeded.set(true);
+        } else {
+          this.toasts.error(this.i18n.t('recipeForm.saveFailed'));
+        }
       },
     });
+  }
+
+  /** The draft brings the form back after the login. */
+  protected logIn(): void {
+    if (this.dirty()) {
+      this.drafts.save(this.draftKey(), this.value(), this.createKey);
+    }
+    this.leaving = true;
+    void this.login.open();
   }
 
   /** Asked by the router before leaving the page. */

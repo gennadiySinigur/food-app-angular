@@ -19,6 +19,9 @@ export const ro: Dictionary = {
     profile: 'Profil',
     signedInAs: 'Conectat ca {name}',
     loginFailed: 'Nu te-am putut conecta. Încearcă din nou peste un minut.',
+    sessionEndedTitle: 'Conectează-te din nou',
+    sessionEndedText:
+      'Sesiunea a expirat. După conectare revii la această pagină.',
   },
   theme: {
     label: 'Temă',
@@ -97,6 +100,7 @@ export const ro: Dictionary = {
     deleteText: 'După asta nu o mai poți recupera.',
     deleted: 'Rețeta {name} a fost ștearsă',
     deleteFailed: 'Nu am putut șterge {name}. Încearcă din nou.',
+    deleteSessionEnded: 'Sesiunea a expirat, așa că {name} nu a fost ștearsă.',
     notFoundTitle: 'Rețeta nu a fost găsită',
     notFoundText: 'Poate a fost ștearsă sau aparține altui cont.',
   },
@@ -138,6 +142,8 @@ export const ro: Dictionary = {
     saved: 'Rețeta a fost salvată',
     saveFailed:
       'Nu am putut salva rețeta. Ciorna rămâne, așa că poți încerca din nou.',
+    saveSessionEnded:
+      'Sesiunea a expirat. Rețeta nu este încă salvată, dar găsești ciorna aici după ce te conectezi din nou.',
     leaveTitle: 'Pleci fără să salvezi?',
     leaveText: 'Modificările rămân ca ciornă pe acest dispozitiv.',
     leave: 'Pleacă',

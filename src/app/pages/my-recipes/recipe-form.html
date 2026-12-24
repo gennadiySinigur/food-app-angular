@@ -23,7 +23,7 @@
     >
   </zk-empty-state>
   } @else if (existing.error()) {
-  <zk-error-state (retry)="existing.reload()" />
+  <zk-load-error [error]="existing.error()" (retry)="existing.reload()" />
   } @else if (!ready()) {
   <div class="loading" aria-busy="true">
     <zk-skeleton width="60%" height="3em" />
@@ -255,6 +255,15 @@
     </div>
 
     <div class="bar">
+      @if (loginNeeded()) {
+      <div class="notice login-notice" role="alert">
+        <p>{{ i18n.t('recipeForm.saveSessionEnded') }}</p>
+        <button type="button" zkButton="secondary" (click)="logIn()">
+          <zk-icon name="logIn" />
+          {{ i18n.t('auth.login') }}
+        </button>
+      </div>
+      }
       <button
         type="submit"
         zkButton="primary"

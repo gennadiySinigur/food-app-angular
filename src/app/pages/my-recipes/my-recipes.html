@@ -8,7 +8,7 @@
   </div>
 
   @if (recipes.error()) {
-  <zk-error-state (retry)="recipes.reload()" />
+  <zk-load-error [error]="recipes.error()" (retry)="recipes.reload()" />
   } @else if (recipes.isLoading() && !recipes.hasValue()) {
   <div class="list" aria-busy="true">
     @for (i of skeletons; track i) {

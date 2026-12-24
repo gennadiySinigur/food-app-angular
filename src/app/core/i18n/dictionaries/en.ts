@@ -24,6 +24,9 @@ export const en = {
     profile: 'Profile',
     signedInAs: 'Signed in as {name}',
     loginFailed: 'We couldn’t sign you in. Try again in a minute.',
+    sessionEndedTitle: 'Log in again',
+    sessionEndedText:
+      'Your session has ended. After you log in, you’ll be back on this page.',
   },
   theme: {
     label: 'Theme',
@@ -102,6 +105,7 @@ export const en = {
     deleteText: 'You can’t get it back after this.',
     deleted: '{name} deleted',
     deleteFailed: 'Couldn’t delete {name}. Try again.',
+    deleteSessionEnded: 'Your session has ended, so {name} wasn’t deleted.',
     notFoundTitle: 'Recipe not found',
     notFoundText: 'It may have been deleted, or it belongs to another account.',
   },
@@ -143,6 +147,8 @@ export const en = {
     saved: 'Recipe saved',
     saveFailed:
       'Couldn’t save the recipe. Your draft is kept, so you can try again.',
+    saveSessionEnded:
+      'Your session has ended. The recipe isn’t saved yet, but your draft will be here after you log in again.',
     leaveTitle: 'Leave without saving?',
     leaveText: 'Your changes stay as a draft on this device.',
     leave: 'Leave',
