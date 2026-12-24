@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -13,6 +13,11 @@ import { retryWhileWaking } from './waking-retry';
  * A request cut off while the server wakes up is repeated when that is safe:
  * reads, a create with its key, an update (it replaces the whole recipe with
  * the same content) and a delete (a repeat answers 404, which means gone).
+ *
+ * `version` is the version of the recipe that the change was made from. When
+ * the stored recipe has moved on since, food-api changes nothing and answers
+ * 409 (see `editedElsewhere`). A repeat of a save that did arrive is no
+ * conflict: food-api sees that it already holds that content.
  */
 @Injectable({ providedIn: 'root' })
 export class MyRecipesService {
@@ -29,18 +34,30 @@ export class MyRecipesService {
 
   /**
    * `requestKey` makes a retry safe: food-api returns the recipe it already
-   * created for that key instead of making a copy.
+   * created for that key instead of making a copy. If the recipe in the form
+   * has changed since, a retry updates that recipe, and `version` guards it
+   * like any other edit; 0 is the version of a recipe nobody has edited yet.
    */
-  create(recipe: RecipeInput, requestKey?: string): Observable<MyRecipe> {
-    const request = this.http.post<MyRecipe>(this.baseUrl, recipe, {
-      headers: requestKey ? { 'Idempotency-Key': requestKey } : {},
-    });
+  create(
+    recipe: RecipeInput,
+    requestKey?: string,
+    version = 0,
+  ): Observable<MyRecipe> {
+    const request = this.http.post<MyRecipe>(
+      this.baseUrl,
+      { ...recipe, version },
+      { headers: requestKey ? { 'Idempotency-Key': requestKey } : {} },
+    );
     return requestKey ? request.pipe(retryWhileWaking()) : request;
   }
 
-  update(id: string, recipe: RecipeInput): Observable<MyRecipe> {
+  update(
+    id: string,
+    recipe: RecipeInput,
+    version?: number,
+  ): Observable<MyRecipe> {
     return this.http
-      .put<MyRecipe>(this.url(id), recipe)
+      .put<MyRecipe>(this.url(id), { ...recipe, version })
       .pipe(retryWhileWaking());
   }
 
@@ -51,4 +68,13 @@ export class MyRecipesService {
   private url(id: string): string {
     return `${this.baseUrl}/${encodeURIComponent(id)}`;
   }
+}
+
+/** The recipe as it is stored now, if a save was refused because it has changed. */
+export function editedElsewhere(error: unknown): MyRecipe | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
+    return null;
+  }
+  const body = error.error as { current?: MyRecipe } | null;
+  return body?.current?.id ? body.current : null;
 }

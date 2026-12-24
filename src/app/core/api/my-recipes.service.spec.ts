@@ -40,7 +40,7 @@ describe('MyRecipesService', () => {
 
     api.create(input).subscribe();
     const post = http.expectOne({ method: 'POST', url: base });
-    expect(post.request.body).toEqual(input);
+    expect(post.request.body).toEqual({ ...input, version: 0 });
     expect(post.request.headers.has('Idempotency-Key')).toBe(false);
     post.flush({ ...input, id: '1' });
 
@@ -53,10 +53,10 @@ describe('MyRecipesService', () => {
       )
       .flush({ ...input, id: '1' });
 
-    api.update('1', input).subscribe();
-    http
-      .expectOne({ method: 'PUT', url: `${base}/1` })
-      .flush({ ...input, id: '1' });
+    api.update('1', input, 3).subscribe();
+    const put = http.expectOne({ method: 'PUT', url: `${base}/1` });
+    expect(put.request.body).toEqual({ ...input, version: 3 });
+    put.flush({ ...input, id: '1' });
 
     api.delete('1').subscribe();
     http.expectOne({ method: 'DELETE', url: `${base}/1` }).flush(null, {
@@ -87,10 +87,10 @@ describe('MyRecipesService', () => {
       cutOff('GET', `${base}/1`);
       http.expectOne({ method: 'GET', url: `${base}/1` }).flush({});
 
-      api.update('1', input).subscribe(done);
+      api.update('1', input, 3).subscribe(done);
       cutOff('PUT', `${base}/1`);
       const put = http.expectOne({ method: 'PUT', url: `${base}/1` });
-      expect(put.request.body).toEqual(input);
+      expect(put.request.body).toEqual({ ...input, version: 3 });
       put.flush({ ...input, id: '1' });
 
       api.delete('1').subscribe(done);

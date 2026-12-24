@@ -50,6 +50,12 @@
   background: var(--zk-bg-subtle);
 }
 
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--zk-space-2);
+}
+
 .login-notice {
   flex: 1 1 100%;
 }

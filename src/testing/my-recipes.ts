@@ -17,6 +17,7 @@ export function myRecipe(
     imageAddress: null,
     ingredients: [{ name: 'Flour', measure: '200g' }],
     steps: ['Mix everything.'],
+    version: 0,
     ...extra,
   };
 }
@@ -36,10 +37,29 @@ const notFound = () =>
     () => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }),
   );
 
+/** food-api's answer to a save made from a version that is no longer the stored one. */
+const editedElsewhere = (current: MyRecipe) =>
+  throwError(() => new HttpErrorResponse({ status: 409, error: { current } }));
+
 /** An in-memory food-api for unit tests. Every method is a spy. */
 export function fakeMyRecipes(initial: MyRecipe[] = []): FakeMyRecipes {
   const store = [...initial];
+  const byKey = new Map<string, string>();
   let next = 100;
+  /** Like food-api: same content is no change, no version replaces anything. */
+  const change = (id: string, input: RecipeInput, version?: number) => {
+    const index = store.findIndex((r) => r.id === id);
+    const stored = store[index];
+    const { version: current = 0, ...rest } = stored;
+    if (JSON.stringify({ ...rest, ...input }) === JSON.stringify(rest)) {
+      return of(stored);
+    }
+    if (version !== undefined && version !== current) {
+      return editedElsewhere(stored);
+    }
+    store[index] = { ...input, id, version: current + 1 };
+    return of(store[index]);
+  };
   const fake = {
     store,
     list: vi.fn((): Observable<MyRecipe[]> => of([...store])),
@@ -47,19 +67,27 @@ export function fakeMyRecipes(initial: MyRecipe[] = []): FakeMyRecipes {
       const found = store.find((r) => r.id === id);
       return found ? of(found) : notFound();
     }),
-    create: vi.fn((input: RecipeInput): Observable<MyRecipe> => {
-      const created = { ...input, id: String(next++) };
-      store.push(created);
-      return of(created);
-    }),
-    update: vi.fn((id: string, input: RecipeInput): Observable<MyRecipe> => {
-      const index = store.findIndex((r) => r.id === id);
-      if (index < 0) {
-        return notFound();
-      }
-      store[index] = { ...input, id };
-      return of(store[index]);
-    }),
+    create: vi.fn(
+      (
+        input: RecipeInput,
+        key?: string,
+        version?: number,
+      ): Observable<MyRecipe> => {
+        const earlier = key && byKey.get(key);
+        if (earlier && store.some((r) => r.id === earlier)) {
+          return change(earlier, input, version);
+        }
+        const created = { ...input, id: String(next++), version: 0 };
+        store.push(created);
+        if (key) {
+          byKey.set(key, created.id);
+        }
+        return of(created);
+      },
+    ),
+    update: vi.fn((id: string, input: RecipeInput, version?: number) =>
+      store.some((r) => r.id === id) ? change(id, input, version) : notFound(),
+    ),
     delete: vi.fn((id: string): Observable<void> => {
       const index = store.findIndex((r) => r.id === id);
       if (index < 0) {

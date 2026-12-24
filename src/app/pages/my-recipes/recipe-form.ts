@@ -18,11 +18,14 @@ import { AuthService } from '@auth0/auth0-angular';
 import { map } from 'rxjs';
 
 import { MealDbService } from '../../core/api/meal-db.service';
-import { MyRecipesService } from '../../core/api/my-recipes.service';
+import {
+  MyRecipesService,
+  editedElsewhere,
+} from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
 import { Login } from '../../core/auth/login';
 import { sessionEnded } from '../../core/auth/session';
-import { RecipeDrafts } from '../../core/drafts/recipe-drafts';
+import { RecipeDrafts, SaveBase } from '../../core/drafts/recipe-drafts';
 import { I18nService } from '../../core/i18n/i18n.service';
 import type { MyRecipe, RecipeInput } from '../../core/models/recipe';
 import { Button } from '../../ui/button';
@@ -48,6 +51,8 @@ interface StepRow {
 
 const PHOTO_PATTERN = /^https?:\/\/\S+$/i;
 const DRAFT_DELAY_MS = 400;
+/** Unanswered saves worth remembering; older ones cost storage and hardly ever matter. */
+const MAX_SENT = 3;
 
 let nextKey = 1;
 const ingredientRow = (name = '', measure = ''): IngredientRow => ({
@@ -86,6 +91,9 @@ const EMPTY: RecipeInput = {
   ingredients: [],
   steps: [],
 };
+
+/** A recipe that was never sent to food-api. */
+const NEW: SaveBase = { version: 0 };
 
 /** Create and edit share this form. Without an id it makes a new recipe. */
 @Component({
@@ -143,10 +151,10 @@ export default class RecipeFormPage implements LeavablePage {
     stream: ({ params }) => this.api.get(params),
   });
   protected readonly slow = slowStart(this.existing.isLoading);
-  protected readonly notFound = computed(() => {
-    const error = this.existing.error();
-    return error instanceof HttpErrorResponse && error.status === 404;
-  });
+  /** With a draft of the deleted recipe the form opens anyway, see `gone`. */
+  protected readonly notFound = computed(
+    () => !this.ready() && isNotFound(this.existing.error()),
+  );
 
   protected readonly categories = rxResource({
     stream: () =>
@@ -162,8 +170,11 @@ export default class RecipeFormPage implements LeavablePage {
 
   protected readonly ready = signal(false);
   protected readonly loadError = computed(() => {
+    if (this.ready()) {
+      return null;
+    }
     // Opened after the session ended: say so now, not after the typing.
-    const signedOut = !this.ready() && this.user() === null;
+    const signedOut = this.user() === null;
     return (
       this.existing.error() ?? (signedOut ? { error: 'login_required' } : null)
     );
@@ -181,13 +192,15 @@ export default class RecipeFormPage implements LeavablePage {
   /** What the form held when it opened or was last saved, to tell if anything changed. */
   private readonly baseline = signal(JSON.stringify(EMPTY));
   protected leaving = false;
+  /** Belongs to the recipe in this form: kept with its draft and dropped with it. */
+  private base: SaveBase = {};
   /**
-   * Tells food-api that a repeated create is the same recipe, so a save that
-   * timed out but reached the server can't make a second copy. It belongs to
-   * the recipe in this form: made by the first attempt, kept with the draft,
-   * and dropped with it. Reused for another recipe, it would overwrite this one.
+   * The stored recipe, when it was edited elsewhere after the text in this form
+   * was started. Nothing is saved until the user picks one of the two.
    */
-  private createKey: string | undefined;
+  protected readonly conflict = signal<MyRecipe | null>(null);
+  /** The recipe was deleted elsewhere, so a save makes a new one. */
+  protected readonly gone = signal(false);
 
   protected readonly value = computed(() =>
     toRecipeInput({
@@ -253,15 +266,14 @@ export default class RecipeFormPage implements LeavablePage {
       if (this.ready() || !user) {
         return;
       }
-      const id = this.id();
-      let start: RecipeInput = EMPTY;
-      if (id) {
-        if (!this.existing.hasValue()) {
-          return;
-        }
-        start = fromRecipe(this.existing.value());
+      if (!this.id()) {
+        untracked(() => this.start(user, null));
+      } else if (this.existing.hasValue()) {
+        const saved = this.existing.value();
+        untracked(() => this.start(user, saved));
+      } else if (this.notFound()) {
+        untracked(() => this.startFromDraftOnly(user));
       }
-      untracked(() => this.start(user, start));
     });
 
     // Keep a draft of unsaved changes in this browser.
@@ -272,13 +284,13 @@ export default class RecipeFormPage implements LeavablePage {
       const value = this.value();
       const dirty = this.dirty();
       const key = this.draftKey();
-      if (!dirty) {
+      if (!dirty && this.creating()) {
         // Emptied or discarded: what is typed next is another recipe.
-        this.createKey = undefined;
+        this.base = NEW;
       }
       const timer = setTimeout(() => {
         if (dirty) {
-          this.drafts.save(key, value, this.createKey);
+          this.drafts.save(key, value, this.base);
           this.draftSaved.set(true);
         } else {
           this.drafts.clear(key);
@@ -289,19 +301,45 @@ export default class RecipeFormPage implements LeavablePage {
     });
   }
 
-  private start(user: string, saved: RecipeInput): void {
+  /** `saved` is the stored recipe, null when there is none. */
+  private start(user: string, saved: MyRecipe | null): void {
     this.owner.set(user);
-    this.fill(saved);
+    this.fill(saved ? fromRecipe(saved) : EMPTY);
     // Compare in the same normalised shape the form produces.
     const baseline = JSON.stringify(this.value());
     this.baseline.set(baseline);
+    this.base = saved ? { version: saved.version } : NEW;
     const draft = this.drafts.load(this.draftKey());
     if (draft && JSON.stringify(draft.recipe) !== baseline) {
+      const { version, createKey, sent } = draft;
       this.fill(draft.recipe);
-      this.createKey = draft.createKey;
-      this.draftRestored.set(true);
+      if (!saved) {
+        this.base = { version: version ?? 0, createKey, sent };
+      } else if (version === saved.version) {
+        this.base = { version, sent };
+      } else if (!wasSent(saved, sent)) {
+        // Also a draft from before versions: it can't tell what it started from.
+        this.base = { version, sent };
+        this.conflict.set(saved);
+      }
+      this.draftRestored.set(!this.conflict());
     }
     this.ready.set(true);
+  }
+
+  /** The recipe is gone. A draft of it is all that's left, so don't hide it. */
+  private startFromDraftOnly(user: string): void {
+    const draft = this.drafts.load(this.drafts.key(user, this.id()));
+    if (!draft) {
+      return;
+    }
+    this.gone.set(true);
+    this.start(user, null);
+    if (!draft.createKey) {
+      // Its version was the deleted recipe's.
+      this.base = NEW;
+    }
+    this.draftRestored.set(false);
   }
 
   private fill(recipe: RecipeInput): void {
@@ -316,6 +354,41 @@ export default class RecipeFormPage implements LeavablePage {
     this.steps.set(
       recipe.steps.length ? recipe.steps.map((s) => stepRow(s)) : [stepRow()],
     );
+  }
+
+  /** Whether a save makes a new recipe. */
+  private creating(): boolean {
+    return !this.id() || this.gone();
+  }
+
+  /** Replaces the other version with the text in the form. */
+  protected keepMine(): void {
+    const other = this.conflict();
+    if (other) {
+      this.base = { ...this.base, version: other.version, sent: [] };
+      this.conflict.set(null);
+      this.save();
+    }
+  }
+
+  /** Drops the text in the form for the other version. */
+  protected keepOther(): void {
+    const other = this.conflict();
+    if (!other) {
+      return;
+    }
+    this.conflict.set(null);
+    if (other.id === this.id()) {
+      this.base = { version: other.version };
+      this.discardDraft();
+    } else {
+      // A new recipe that did reach food-api and was edited there: it has its own page.
+      this.drafts.clear(this.draftKey());
+      this.leaving = true;
+      void this.router.navigate(['/my-recipes', other.id], {
+        replaceUrl: true,
+      });
+    }
   }
 
   protected discardDraft(): void {
@@ -417,8 +490,12 @@ export default class RecipeFormPage implements LeavablePage {
   }
 
   // Saving
-  protected async save(): Promise<void> {
+  protected save(): void {
     if (this.saving()) {
+      return;
+    }
+    if (this.conflict()) {
+      this.focus('recipe-conflict');
       return;
     }
     this.submitted.set(true);
@@ -438,16 +515,25 @@ export default class RecipeFormPage implements LeavablePage {
 
     const value = this.value();
     const id = this.id();
+    const creating = this.creating();
     this.saving.set(true);
     this.loginNeeded.set(false);
-    if (!id) {
-      // Stored before sending, so closing the page mid-save keeps the key.
-      this.createKey ??= crypto.randomUUID();
-      this.drafts.save(this.draftKey(), value, this.createKey);
+    const base: SaveBase = {
+      ...this.base,
+      sent: remember(value, this.base.sent),
+    };
+    if (creating) {
+      base.createKey ??= crypto.randomUUID();
     }
-    const request = id
-      ? this.api.update(id, value)
-      : this.api.create(value, this.createKey);
+    this.base = base;
+    if (creating || this.dirty()) {
+      // Stored before sending, so closing the page mid-save keeps what was sent.
+      this.drafts.save(this.draftKey(), value, base);
+    }
+    const request =
+      creating || !id
+        ? this.api.create(value, base.createKey, base.version)
+        : this.api.update(id, value, base.version);
     request.subscribe({
       next: (saved) => {
         this.drafts.clear(this.draftKey());
@@ -455,13 +541,29 @@ export default class RecipeFormPage implements LeavablePage {
         this.leaving = true;
         this.toasts.success(this.i18n.t('recipeForm.saved'));
         void this.router.navigate(['/my-recipes', saved.id], {
-          replaceUrl: !id,
+          replaceUrl: creating,
         });
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        if (sessionEnded(error)) {
+        const stored = editedElsewhere(error);
+        if (stored && wasSent(stored, this.base.sent)) {
+          // An earlier save did arrive, and the text has changed since: go on from it.
+          this.base = { ...this.base, version: stored.version, sent: [] };
+          this.save();
+        } else if (stored) {
+          this.baseline.set(shape(fromRecipe(stored)));
+          this.draftRestored.set(false);
+          this.conflict.set(stored);
+          this.focus('recipe-conflict');
+        } else if (sessionEnded(error)) {
           this.loginNeeded.set(true);
+        } else if (!creating && isNotFound(error)) {
+          this.base = NEW;
+          this.baseline.set(JSON.stringify(EMPTY));
+          this.draftRestored.set(false);
+          this.gone.set(true);
+          this.focus('recipe-gone');
         } else {
           this.toasts.error(this.i18n.t('recipeForm.saveFailed'));
         }
@@ -472,7 +574,7 @@ export default class RecipeFormPage implements LeavablePage {
   /** The draft brings the form back after the login. */
   protected logIn(): void {
     if (this.dirty()) {
-      this.drafts.save(this.draftKey(), this.value(), this.createKey);
+      this.drafts.save(this.draftKey(), this.value(), this.base);
     }
     this.leaving = true;
     void this.login.open();
@@ -500,8 +602,12 @@ export default class RecipeFormPage implements LeavablePage {
   /** Another tab saved or discarded the draft this form was restored from. */
   protected onStorage(event: StorageEvent): void {
     const removed = this.drafts.removedElsewhere(this.draftKey(), event);
-    if (removed && removed.createKey === this.createKey) {
-      this.createKey = undefined;
+    if (
+      removed &&
+      this.creating() &&
+      removed.createKey === this.base.createKey
+    ) {
+      this.base = NEW;
     }
   }
 
@@ -534,4 +640,35 @@ function fromRecipe(recipe: MyRecipe): RecipeInput {
     })),
     steps: recipe.steps ?? [],
   };
+}
+
+/** The recipe in the shape the form produces, for comparing. */
+function shape(recipe: RecipeInput): string {
+  return JSON.stringify(
+    toRecipeInput({
+      title: recipe.title,
+      category: recipe.category ?? '',
+      imageAddress: recipe.imageAddress ?? '',
+      ingredients: recipe.ingredients.map((i) =>
+        ingredientRow(i.name, i.measure ?? ''),
+      ),
+      steps: recipe.steps.map((s) => stepRow(s)),
+    }),
+  );
+}
+
+function remember(value: RecipeInput, sent: RecipeInput[] = []): RecipeInput[] {
+  const json = JSON.stringify(value);
+  const others = sent.filter((attempt) => JSON.stringify(attempt) !== json);
+  return [...others, value].slice(-MAX_SENT);
+}
+
+/** Whether the stored recipe is what this form sent earlier. */
+function wasSent(stored: MyRecipe, sent: RecipeInput[] = []): boolean {
+  const recipe = shape(fromRecipe(stored));
+  return sent.some((attempt) => JSON.stringify(attempt) === recipe);
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 404;
 }

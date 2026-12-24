@@ -8,7 +8,7 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 
 import { provideFakeAuth } from '../../../testing/auth';
 import { provideFakeMealDb } from '../../../testing/meal-db';
@@ -19,6 +19,7 @@ import {
   provideFakeMyRecipes,
 } from '../../../testing/my-recipes';
 import { I18nService } from '../../core/i18n/i18n.service';
+import type { RecipeDraft } from '../../core/drafts/recipe-drafts';
 import type { RecipeInput } from '../../core/models/recipe';
 import { confirmLeave } from './confirm-leave';
 import RecipeFormPage, { toRecipeInput } from './recipe-form';
@@ -137,6 +138,7 @@ describe('RecipeFormPage', () => {
         steps: ['Simmer for 20 minutes.'],
       },
       expect.any(String),
+      0,
     );
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
     expect(localStorage.getItem('zk.user-draft.auth0|ana.new')).toBeNull();
@@ -458,8 +460,358 @@ describe('RecipeFormPage', () => {
     expect(api.update).toHaveBeenCalledWith(
       '7',
       expect.objectContaining({ title: 'Fluffy pancakes', category: 'Pasta' }),
+      0,
     );
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/7');
+  });
+
+  describe('when the recipe changes somewhere else', () => {
+    const draftKey = 'zk.user-draft.auth0|ana.edit:7';
+    const url = '/my-recipes/7/edit';
+    const title = (harness: RouterTestingHarness) =>
+      q<HTMLInputElement>(harness, '#recipe-title').value;
+    const stored = () => api.store.map((r) => r.title);
+    const conflict = (harness: RouterTestingHarness) =>
+      q<HTMLElement>(harness, '#recipe-conflict');
+    const kept = () =>
+      JSON.parse(localStorage.getItem(draftKey)!) as RecipeDraft;
+
+    async function write(harness: RouterTestingHarness, text: string) {
+      type(q(harness, '#recipe-title'), text);
+      await settle(harness);
+    }
+
+    async function save(harness: RouterTestingHarness) {
+      await submit(harness);
+      await settle(harness);
+    }
+
+    async function press(harness: RouterTestingHarness, label: string) {
+      Array.from(el(harness).querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === label)!
+        .click();
+      await settle(harness);
+      await settle(harness);
+    }
+
+    /** Another device edits the stored recipe. */
+    const editElsewhere = (text: string) =>
+      api.service.get('7').subscribe((r) => {
+        api.store[0] = { ...r, title: text, version: r.version! + 1 };
+      });
+
+    /** The next save is stored, but its answer never arrives. */
+    function loseNextAnswer(method: 'create' | 'update') {
+      const real = api[method].getMockImplementation() as (
+        ...args: unknown[]
+      ) => Observable<unknown>;
+      api[method].mockImplementationOnce((...args: unknown[]) => {
+        real(...args).subscribe();
+        return throwError(() => new HttpErrorResponse({ status: 504 }));
+      });
+    }
+
+    const draftStored = () =>
+      new Promise((resolve) => setTimeout(resolve, 450));
+
+    /** A reload, with the same recipes on the server. */
+    async function reopen(recipes = api.store) {
+      TestBed.resetTestingModule();
+      return open(url, recipes);
+    }
+
+    it('doesn’t overwrite the other edit and keeps the text', async () => {
+      const harness = await open(url);
+      await write(harness, 'Laptop pancakes');
+      editElsewhere('Phone pancakes');
+      await save(harness);
+
+      expect(stored()).toEqual(['Phone pancakes']);
+      expect(title(harness)).toBe('Laptop pancakes');
+      expect(conflict(harness).textContent).toContain('changed elsewhere');
+      expect(document.activeElement).toBe(conflict(harness));
+      expect(conflict(harness).querySelector('a')!.getAttribute('href')).toBe(
+        '/my-recipes/7',
+      );
+
+      // Save alone doesn't choose, however often it is pressed.
+      await save(harness);
+      expect(api.update).toHaveBeenCalledTimes(1);
+      expect(stored()).toEqual(['Phone pancakes']);
+    });
+
+    it('saves this text when it is chosen', async () => {
+      const harness = await open(url);
+      await write(harness, 'Laptop pancakes');
+      editElsewhere('Phone pancakes');
+      await save(harness);
+      await press(harness, 'Keep mine');
+
+      expect(stored()).toEqual(['Laptop pancakes']);
+      expect(localStorage.getItem(draftKey)).toBeNull();
+      expect(TestBed.inject(Location).path()).toBe('/my-recipes/7');
+    });
+
+    it('asks again when it changes once more before the choice', async () => {
+      const harness = await open(url);
+      await write(harness, 'Laptop pancakes');
+      editElsewhere('Phone pancakes');
+      await save(harness);
+      editElsewhere('Tablet pancakes');
+      await press(harness, 'Keep mine');
+
+      expect(stored()).toEqual(['Tablet pancakes']);
+      expect(conflict(harness)).not.toBeNull();
+      expect(title(harness)).toBe('Laptop pancakes');
+    });
+
+    it('goes on from the other version when that is chosen', async () => {
+      const harness = await open(url);
+      await write(harness, 'Laptop pancakes');
+      editElsewhere('Phone pancakes');
+      await save(harness);
+      await press(harness, 'Keep the other one');
+
+      expect(title(harness)).toBe('Phone pancakes');
+      expect(conflict(harness)).toBeNull();
+      expect(localStorage.getItem(draftKey)).toBeNull();
+
+      await write(harness, 'Phone pancakes, fluffier');
+      await save(harness);
+      expect(stored()).toEqual(['Phone pancakes, fluffier']);
+    });
+
+    it('doesn’t lay an old draft over a newer edit', async () => {
+      let harness = await open(url);
+      await write(harness, 'Old draft');
+      await draftStored();
+      editElsewhere('Newer edit');
+      harness = await reopen();
+
+      expect(title(harness)).toBe('Old draft');
+      expect(conflict(harness)).not.toBeNull();
+      expect(el(harness).textContent).not.toContain('We brought back');
+      await save(harness);
+      expect(stored()).toEqual(['Newer edit']);
+
+      // The question is still there after one more reload.
+      await draftStored();
+      harness = await reopen();
+      expect(conflict(harness)).not.toBeNull();
+      await press(harness, 'Keep the other one');
+      expect(title(harness)).toBe('Newer edit');
+    });
+
+    it('restores a draft of the current version without asking', async () => {
+      let harness = await open(url);
+      await write(harness, 'My draft');
+      await draftStored();
+      harness = await reopen();
+
+      expect(title(harness)).toBe('My draft');
+      expect(conflict(harness)).toBeNull();
+      expect(el(harness).textContent).toContain('We brought back');
+      await save(harness);
+      expect(stored()).toEqual(['My draft']);
+    });
+
+    it('asks about a draft from before recipes had versions', async () => {
+      let harness = await open(url);
+      await write(harness, 'My draft');
+      await draftStored();
+      const { version, sent, ...old } = kept();
+      expect(version).toBe(0);
+      expect(sent).toBeUndefined();
+      localStorage.setItem(draftKey, JSON.stringify(old));
+      harness = await reopen();
+
+      expect(title(harness)).toBe('My draft');
+      expect(conflict(harness)).not.toBeNull();
+      await press(harness, 'Keep mine');
+      expect(stored()).toEqual(['My draft']);
+    });
+
+    it('works as before with a food-api that has no versions', async () => {
+      const old = myRecipe('7', 'Pancakes');
+      delete old.version;
+      let harness = await open(url, [old]);
+      await write(harness, 'My draft');
+      await draftStored();
+      harness = await reopen();
+
+      expect(conflict(harness)).toBeNull();
+      await save(harness);
+      expect(api.update).toHaveBeenCalledWith(
+        '7',
+        expect.objectContaining({ title: 'My draft' }),
+        undefined,
+      );
+      expect(stored()).toEqual(['My draft']);
+    });
+
+    describe('but it was this form’s own save, and only the answer was lost', () => {
+      it('saves the same text again', async () => {
+        const harness = await open(url);
+        loseNextAnswer('update');
+        await write(harness, 'First');
+        await save(harness);
+        expect(TestBed.inject(Location).path()).toBe(url);
+        await save(harness);
+
+        expect(stored()).toEqual(['First']);
+        expect(TestBed.inject(Location).path()).toBe('/my-recipes/7');
+      });
+
+      it('saves text changed since, without asking', async () => {
+        const harness = await open(url);
+        loseNextAnswer('update');
+        await write(harness, 'First');
+        await save(harness);
+        await write(harness, 'Second');
+        await save(harness);
+
+        expect(stored()).toEqual(['Second']);
+        expect(TestBed.inject(Location).path()).toBe('/my-recipes/7');
+      });
+
+      it('knows it after several attempts, whichever arrived', async () => {
+        const harness = await open(url);
+        loseNextAnswer('update');
+        await write(harness, 'First');
+        await save(harness);
+        await write(harness, 'Second');
+        for (let i = 0; i < 4; i++) {
+          api.update.mockReturnValueOnce(
+            throwError(() => new HttpErrorResponse({ status: 0 })),
+          );
+          await save(harness);
+        }
+        await write(harness, 'Third');
+        await save(harness);
+
+        expect(stored()).toEqual(['Third']);
+      });
+
+      it.each([
+        ['right after the save', false],
+        ['after more typing', true],
+      ])('knows it after a reload %s', async (_, typed) => {
+        let harness = await open(url);
+        loseNextAnswer('update');
+        await write(harness, 'First');
+        await save(harness);
+        if (typed) {
+          await write(harness, 'Second');
+          await draftStored();
+        }
+        harness = await reopen();
+
+        expect(title(harness)).toBe(typed ? 'Second' : 'First');
+        expect(conflict(harness)).toBeNull();
+        await save(harness);
+        expect(stored()).toEqual([typed ? 'Second' : 'First']);
+      });
+
+      it('still asks when someone edited it after that', async () => {
+        const harness = await open(url);
+        loseNextAnswer('update');
+        await write(harness, 'First');
+        await save(harness);
+        editElsewhere('Phone pancakes');
+        await write(harness, 'Second');
+        await save(harness);
+
+        expect(stored()).toEqual(['Phone pancakes']);
+        expect(conflict(harness)).not.toBeNull();
+        expect(title(harness)).toBe('Second');
+      });
+    });
+
+    describe('and it is a new one whose first save looked failed', () => {
+      async function saveTea() {
+        const harness = await open('/my-recipes/new', []);
+        loseNextAnswer('create');
+        type(q(harness, '.ing-name'), 'Water');
+        type(q(harness, '.step-text'), 'Boil.');
+        await write(harness, 'Tea');
+        await save(harness);
+        expect(stored()).toEqual(['Tea']);
+        return harness;
+      }
+
+      it('keeps updating it through lost answers', async () => {
+        const harness = await saveTea();
+        loseNextAnswer('create');
+        await write(harness, 'Green tea');
+        await save(harness);
+        await write(harness, 'Mint tea');
+        await save(harness);
+
+        expect(stored()).toEqual(['Mint tea']);
+        expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
+      });
+
+      it('asks when it was edited elsewhere', async () => {
+        const harness = await saveTea();
+        api.store[0] = { ...api.store[0], title: 'Phone tea', version: 1 };
+        await write(harness, 'Green tea');
+        await save(harness);
+        expect(stored()).toEqual(['Phone tea']);
+        expect(title(harness)).toBe('Green tea');
+
+        await press(harness, 'Keep the other one');
+        expect(stored()).toEqual(['Phone tea']);
+        expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
+        expect(localStorage.getItem('zk.user-draft.auth0|ana.new')).toBeNull();
+      });
+    });
+
+    describe('by being deleted', () => {
+      it('offers to save the text as a new recipe', async () => {
+        const harness = await open(url);
+        await write(harness, 'Laptop pancakes');
+        api.store.length = 0;
+        await save(harness);
+        expect(el(harness).textContent).toContain('deleted elsewhere');
+        expect(title(harness)).toBe('Laptop pancakes');
+
+        await save(harness);
+        expect(stored()).toEqual(['Laptop pancakes']);
+        expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
+        expect(localStorage.getItem(draftKey)).toBeNull();
+      });
+
+      it('brings the text back after a reload, changed or not', async () => {
+        let harness = await open(url);
+        api.store.length = 0;
+        await save(harness);
+        await draftStored();
+        harness = await reopen();
+
+        expect(title(harness)).toBe('Pancakes');
+        expect(el(harness).textContent).toContain('deleted elsewhere');
+        await save(harness);
+        expect(stored()).toEqual(['Pancakes']);
+      });
+
+      it('makes one copy when the answer to that is lost', async () => {
+        const harness = await open(url);
+        await write(harness, 'Laptop pancakes');
+        api.store.length = 0;
+        await save(harness);
+        loseNextAnswer('create');
+        await save(harness);
+        await save(harness);
+
+        expect(stored()).toEqual(['Laptop pancakes']);
+      });
+
+      it('shows that it is gone when there is no draft of it', async () => {
+        const harness = await open(url, []);
+        expect(el(harness).textContent).toContain('Recipe not found');
+        expect(q(harness, 'form')).toBeNull();
+      });
+    });
   });
 });
 

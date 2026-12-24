@@ -32,7 +32,29 @@
   </div>
   @if (slow()) {
   <p class="muted" role="status">{{ i18n.t('myRecipes.waking') }}</p>
-  } } @else { @if (draftRestored()) {
+  } } @else { @if (conflict(); as other) {
+  <div id="recipe-conflict" class="notice" role="alert" tabindex="-1">
+    <p>{{ i18n.t('recipeForm.conflict') }}</p>
+    <div class="choice">
+      <button type="button" zkButton="secondary" (click)="keepMine()">
+        {{ i18n.t('recipeForm.keepMine') }}
+      </button>
+      <button type="button" zkButton="secondary" (click)="keepOther()">
+        {{ i18n.t('recipeForm.keepOther') }}
+      </button>
+      <a
+        zkButton="ghost"
+        [routerLink]="['/my-recipes', other.id]"
+        target="_blank"
+        >{{ i18n.t('recipeForm.openOther') }}</a
+      >
+    </div>
+  </div>
+  } @if (gone()) {
+  <div id="recipe-gone" class="notice" role="alert" tabindex="-1">
+    <p>{{ i18n.t('recipeForm.gone') }}</p>
+  </div>
+  } @if (draftRestored()) {
   <div class="notice" role="status">
     <p>{{ i18n.t('recipeForm.draftRestored') }}</p>
     <button type="button" zkButton="ghost" (click)="discardDraft()">
