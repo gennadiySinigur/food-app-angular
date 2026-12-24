@@ -1,0 +1,38 @@
+// Layout mixins shared by pages.
+
+// Recipe cards: 2 / 3 / 4 per row.
+@mixin recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--zk-space-6) var(--zk-space-3);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--zk-space-8) var(--zk-space-6);
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+// A row of chips: scrolls sideways on phones, wraps on wider screens.
+@mixin chip-row {
+  display: flex;
+  gap: var(--zk-space-2);
+  overflow-x: auto;
+  margin-inline: calc(var(--zk-space-4) * -1);
+  padding: 3px var(--zk-space-4);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}

@@ -1,237 +1,172 @@
-/* You can add global styles to this file, and also import other style files */
-@import url("https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Martel+Sans:wght@300;400;600;700&display=swap");
+@use "@fontsource-variable/plus-jakarta-sans/index.css";
+@use "@angular/cdk/overlay-prebuilt.css";
+@use "./styles/tokens";
+@use "./app/ui/controls";
 
 *,
-*:after,
-*:before {
+*::before,
+*::after {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
 }
 
 html {
-  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  font-family: "Martel Sans", sans-serif;
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--zk-bg);
+  color: var(--zk-text);
+  font-family: var(--zk-font);
+  font-size: var(--zk-text-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3,
 h4 {
-  font-family: "Merriweather", serif;
-}
-
-h1 {
-  text-align: center;
-  font-size: 3rem;
-  margin: 1rem 0;
-}
-
-a {
-  text-decoration: none;
-  color: #0b2f4c;
-}
-
-ul li {
-  list-style: none;
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 p {
-  line-height: 1.75;
+  margin: 0;
+  overflow-wrap: break-word;
 }
 
-.blocked {
-  pointer-events: none;
-  filter: blur(4px) grayscale(20%);
+img {
+  max-width: 100%;
+  display: block;
 }
 
-.container {
-  max-width: 1200px;
-  width: 96%;
-  margin: 0 auto;
+a {
+  color: var(--zk-accent);
 }
 
-.d-flex {
-  display: flex;
+a:hover {
+  color: var(--zk-accent-hover);
 }
 
-.list-container {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  column-gap: 1rem;
-  row-gap: 1rem;
-  padding: 1rem 0;
+:focus-visible {
+  outline: 3px solid var(--zk-focus);
+  outline-offset: 2px;
 }
 
-@media (min-width: 640px) {
-  .list-container {
-    grid-template-columns: repeat(3, 1fr);
-  }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-@media (min-width: 1024px) {
-  .list-container {
-    grid-template-columns: repeat(4, 1fr);
-  }
+.zk-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.recipe-card {
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.2);
-  transition: all 300ms;
-
-  &:hover {
-    transform: scale(1.03);
-  }
-}
-
-.recipe-cover {
+.zk-container {
   width: 100%;
-}
+  max-width: var(--zk-container);
+  margin-inline: auto;
+  padding-inline: var(--zk-space-4);
 
-app-my-recipes {
-  img {
-    height: 288px;
-  }
-
-  .recipe-cover {
-    width: 100%;
-    object-fit: cover;
+  @media (min-width: 768px) {
+    padding-inline: var(--zk-space-6);
   }
 }
 
-.recipe-title {
-  font-size: 1rem;
-  text-align: center;
-  padding: 0.5rem 0.5rem;
-  min-height: 80px;
-}
-
-.button {
-  background-color: darkorange;
-  color: white;
-  border: none;
-  font-size: 1.25rem;
-  padding: 0.5rem 1.25rem;
-  cursor: pointer;
-  transition: all 0.25s;
-
-  &:hover {
-    background-color: #f58802;
-    box-shadow: 0 3px 10px rgb(0 0 0 / 0.2);
-  }
-
-  &.nav-link {
-    font-size: 1rem;
-    padding: 0.25rem 0.75rem;
-    margin-left: 1.25rem;
-    outline: 2px solid white;
-  }
-}
-
-.cancel-button {
-  background-color: #898989;
-
-  &:hover {
-    background-color: #7f7f7f;
-  }
-}
-
-.form-title {
-  text-align: center;
-  margin-bottom: 1rem;
-}
-
-.edit-form-title {
-  margin-top: 2rem;
-}
-
-.form {
-  display: block;
-  margin-bottom: 2rem;
-}
-
-.label {
-  display: block;
-  width: 500px;
-  line-height: 1.4;
-  margin: 0.6rem auto 0;
-}
-
-.form-control {
-  display: block;
-  margin: 0 auto 0.4rem;
-  width: 500px;
-  padding: 0.2rem;
-  font-size: 1rem;
-
-  &:not(button) {
-    padding-bottom: 0;
-  }
-
-  &:not(textarea) {
-    height: 1.8rem;
-  }
-}
-
-select.form-control {
-  padding-top: 0;
-}
-
-button.form-control {
-  line-height: 1;
-  padding-bottom: 6px;
-  border-radius: 0;
-  border: 1.5px solid #0000006e;
-
-  &.chrome-button {
-    padding-bottom: 2px;
-  }
-}
-
-.ingredients-controls {
-  display: flex;
-  gap: 0.4rem;
-  width: 500px;
-  margin: 0 auto 0.4rem;
-
-  .form-control {
-    margin: 0;
-  }
-}
-
-.form-buttons {
-  display: flex;
+// Shared look for buttons and button-styled links. See ui/button.
+.zk-btn {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-}
+  gap: var(--zk-space-2);
+  min-height: var(--zk-control-height);
+  padding: 0 var(--zk-space-5);
+  border-radius: var(--zk-radius-control);
+  border: 1px solid transparent;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--zk-duration) var(--zk-ease),
+    border-color var(--zk-duration) var(--zk-ease),
+    opacity var(--zk-duration) var(--zk-ease);
 
-textarea {
-  resize: none;
-}
-
-input,
-textarea,
-select,
-option {
-  font-family: "Martel Sans", sans-serif;
-  border-radius: 0;
-  border: 1.5px solid #0000006e;
-}
-
-input,
-select,
-textarea {
-  //outline-offset: unset;
-  //outline: blue solid 2px;
-  //border: none;
-  outline: none;
-
-  &:focus {
-    border-color: #518bbc;
-    border-width: 2.5px;
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
+
+  &--primary {
+    background: var(--zk-accent);
+    color: var(--zk-on-accent);
+
+    &:hover:not(:disabled) {
+      background: var(--zk-accent-hover);
+      color: var(--zk-on-accent);
+    }
+  }
+
+  &--secondary {
+    background: var(--zk-bg);
+    border-color: var(--zk-field-border);
+    color: var(--zk-text);
+
+    &:hover:not(:disabled) {
+      background: var(--zk-bg-subtle);
+      color: var(--zk-text);
+    }
+  }
+
+  &--ghost {
+    background: transparent;
+    color: var(--zk-text);
+
+    &:hover:not(:disabled) {
+      background: var(--zk-bg-subtle);
+      color: var(--zk-text);
+    }
+  }
+
+  &--danger {
+    background: var(--zk-danger);
+    color: var(--zk-on-danger);
+
+    &:hover:not(:disabled) {
+      background: var(--zk-danger-hover);
+      color: var(--zk-on-danger);
+    }
+  }
+
+  &--block {
+    width: 100%;
+  }
+}
+
+// CDK dialog surface
+.zk-dialog-backdrop {
+  background: var(--zk-backdrop);
+}
+
+.zk-dialog-panel {
+  max-width: calc(100vw - 32px);
 }

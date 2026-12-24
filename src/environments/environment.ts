@@ -1,18 +1,12 @@
-// This file can be replaced during build by using the `fileReplacements` array.
-// `ng build` replaces `environment.ts` with `environment.prod.ts`.
-// The list of file replacements can be found in `angular.json`.
-
 export const environment = {
-  production: false,
-  RECIPES_BASE_URL: 'https://www.themealdb.com/api/json/v1/1',
-  MY_RECIPES_BASE_URL: 'http://localhost:8080/api',
+  production: true,
+  mealDbBaseUrl: 'https://www.themealdb.com/api/json/v1/1',
+  // Relative path: Vercel forwards /api to food-api on Render (see vercel.ts).
+  myRecipesBaseUrl: '/api',
+  auth0: {
+    domain: 'dev-cr3yhps5x3dkfvni.us.auth0.com',
+    clientId: 'PdKBDfUamHRGwcjT9hJdXCGmBKk3slUo',
+    // Access tokens are issued for food-api, which checks this audience.
+    audience: 'https://food-api',
+  },
 };
-
-/*
- * For easier debugging in development mode, you can import the following file
- * to ignore zone related error stack frames such as `zone.run`, `zoneDelegate.invokeTask`.
- *
- * This import should be commented out in production mode because it will have a negative impact
- * on performance if an error is thrown.
- */
-// import 'zone.js/plugins/zone-error';  // Included with Angular CLI.

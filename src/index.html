@@ -1,13 +1,44 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Food App</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-</head>
-<body>
-  <app-root></app-root>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Zest Kitchen</title>
+    <base href="/" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Find a recipe for tonight and keep your own."
+    />
+    <meta name="theme-color" content="#FFFDFA" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Same rule as ThemeService, applied before the app starts so a dark
+      // device never flashes light.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem("zk.theme");
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+        if (theme === "dark") {
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute("content", "#1A1715");
+        }
+      })();
+    </script>
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://www.themealdb.com" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
 </html>

@@ -1,0 +1,124 @@
+<div class="zk-container page">
+  <div class="phone-bar">
+    <span class="logo">{{ i18n.t('app.name') }}</span>
+    <div class="phone-actions">
+      <zk-theme-switcher />
+      <zk-language-switcher />
+      <zk-profile-menu />
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-text">
+      <h1 class="title">{{ i18n.t('discover.title') }}</h1>
+      <zk-search-field
+        inputId="discover-search"
+        [label]="i18n.t('discover.searchLabel')"
+        [placeholder]="i18n.t('discover.searchPlaceholder')"
+        [value]="query()"
+        (valueChange)="onType($event)"
+        (submitted)="goToSearch($event)"
+      />
+    </div>
+
+    <section
+      class="idea"
+      [attr.aria-label]="i18n.t('discover.ideaLabel')"
+      aria-live="polite"
+      [attr.aria-busy]="idea.isLoading()"
+    >
+      @if (idea.error()) {
+      <zk-error-state (retry)="anotherIdea()" />
+      } @else if (idea.hasValue() && idea.value(); as hit) {
+      <div class="idea-photo">
+        @if (hit.image) {
+        <img
+          [ngSrc]="hit.image"
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 768px) 55vw, 100vw"
+        />
+        }
+      </div>
+      <div class="idea-body">
+        <div class="idea-text">
+          <span class="idea-label">{{ i18n.t('discover.ideaLabel') }}</span>
+          <h2 class="idea-name" lang="en">{{ hit.name }}</h2>
+          <span class="idea-meta">{{ ideaMeta(hit) }}</span>
+        </div>
+        <div class="idea-actions">
+          <a
+            zkButton="primary"
+            class="idea-view"
+            [routerLink]="['/recipes', hit.id]"
+            >{{ i18n.t('discover.viewRecipe') }}</a
+          >
+          <button
+            type="button"
+            zkButton="secondary"
+            class="idea-another"
+            [disabled]="idea.isLoading()"
+            [attr.aria-label]="i18n.t('discover.anotherIdeaLabel')"
+            (click)="anotherIdea()"
+          >
+            <zk-icon name="shuffle" />
+            <span class="idea-another-text"
+              >{{ i18n.t('discover.anotherIdea') }}</span
+            >
+          </button>
+        </div>
+      </div>
+      } @else {
+      <zk-skeleton class="idea-photo" [height]="null" radius="0" />
+      <div class="idea-body">
+        <zk-skeleton width="40%" height="0.9em" />
+        <zk-skeleton width="70%" height="1.4em" />
+      </div>
+      }
+    </section>
+  </div>
+
+  <nav class="chips" [attr.aria-label]="i18n.t('discover.categoriesLabel')">
+    @if (categories.hasValue()) { @for (category of categories.value(); track
+    category) {
+    <a class="zk-chip" [routerLink]="['/search']" [queryParams]="{ category }"
+      >{{ i18n.term('categories', category) }}</a
+    >
+    } } @else if (!categories.error()) { @for (i of skeletons; track i) {
+    <zk-skeleton width="96px" height="44px" radius="var(--zk-radius-pill)" />
+    } }
+  </nav>
+
+  <section class="popular" aria-labelledby="popular-title">
+    <div class="section-head">
+      <h2 id="popular-title" class="section-title">
+        {{ i18n.t('discover.popular') }}
+      </h2>
+      <a routerLink="/search" class="see-all"
+        >{{ i18n.t('discover.seeAll') }}</a
+      >
+    </div>
+
+    @if (popular.error()) {
+    <zk-error-state (retry)="popular.reload()" />
+    } @else {
+    <div class="grid" [attr.aria-busy]="popular.isLoading()">
+      @if (popular.hasValue()) { @for (card of popularCards(); track
+      card.link[1]) {
+      <zk-recipe-card [recipe]="card" [priority]="$index < 4" />
+      } } @else { @for (i of skeletons; track i) {
+      <div class="card-skeleton" aria-hidden="true">
+        <zk-skeleton
+          aspectRatio="4 / 3"
+          [height]="null"
+          radius="var(--zk-radius-card)"
+        />
+        <zk-skeleton width="80%" height="1.1em" />
+        <zk-skeleton width="50%" height="0.9em" />
+      </div>
+      } }
+    </div>
+    }
+  </section>
+</div>

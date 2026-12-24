@@ -1,0 +1,284 @@
+<div class="zk-container page">
+  <div class="head">
+    <a
+      [routerLink]="isEdit() ? ['/my-recipes', id()] : '/my-recipes'"
+      class="back"
+    >
+      <zk-icon name="chevronLeft" [size]="22" />
+      <span>{{ i18n.t('myRecipes.back') }}</span>
+    </a>
+    <h1 class="title">
+      {{ isEdit() ? i18n.t('recipeForm.editTitle') :
+      i18n.t('recipeForm.newTitle') }}
+    </h1>
+  </div>
+
+  @if (notFound()) {
+  <zk-empty-state
+    [heading]="i18n.t('myRecipes.notFoundTitle')"
+    [text]="i18n.t('myRecipes.notFoundText')"
+  >
+    <a routerLink="/my-recipes" zkButton="primary"
+      >{{ i18n.t('myRecipes.back') }}</a
+    >
+  </zk-empty-state>
+  } @else if (existing.error()) {
+  <zk-error-state (retry)="existing.reload()" />
+  } @else if (!ready()) {
+  <div class="loading" aria-busy="true">
+    <zk-skeleton width="60%" height="3em" />
+    <zk-skeleton width="60%" height="3em" />
+    <zk-skeleton width="100%" height="8em" />
+  </div>
+  @if (slow()) {
+  <p class="muted" role="status">{{ i18n.t('myRecipes.waking') }}</p>
+  } } @else { @if (draftRestored()) {
+  <div class="notice" role="status">
+    <p>{{ i18n.t('recipeForm.draftRestored') }}</p>
+    <button type="button" zkButton="ghost" (click)="discardDraft()">
+      {{ i18n.t('recipeForm.discardDraft') }}
+    </button>
+  </div>
+  }
+
+  <form class="form" novalidate (submit)="$event.preventDefault(); save()">
+    <div class="columns">
+      <div class="main-col">
+        <zk-field
+          for="recipe-title"
+          [label]="i18n.t('recipeForm.name')"
+          [error]="titleError()"
+        >
+          <input
+            id="recipe-title"
+            zkInput
+            autocomplete="off"
+            maxlength="200"
+            [invalid]="!!titleError()"
+            [describedBy]="titleError() ? 'recipe-title-error' : undefined"
+            [value]="title()"
+            (input)="title.set(text($event))"
+            (blur)="titleTouched.set(true)"
+          />
+        </zk-field>
+
+        <zk-field for="recipe-category" [label]="i18n.t('recipeForm.category')">
+          <select
+            id="recipe-category"
+            zkInput
+            [value]="category()"
+            (change)="category.set(text($event))"
+          >
+            <option value="" [selected]="!category()">
+              {{ i18n.t('recipeForm.noCategory') }}
+            </option>
+            @for (option of categoryOptions(); track option.key) {
+            <option [value]="option.key" [selected]="category() === option.key">
+              {{ option.label }}
+            </option>
+            }
+          </select>
+        </zk-field>
+
+        <section class="rows" aria-labelledby="ingredients-title">
+          <h2 id="ingredients-title" class="section-title">
+            {{ i18n.t('recipeForm.ingredients') }}
+          </h2>
+          <ul class="row-list">
+            @for (row of ingredients(); track row.key; let i = $index; let first
+            = $first) {
+            <li class="ingredient-row">
+              <input
+                [id]="'ing-name-' + row.key"
+                class="ing-name"
+                zkInput
+                autocomplete="off"
+                maxlength="200"
+                [placeholder]="i18n.t('recipeForm.ingredient')"
+                [attr.aria-label]="i18n.t('recipeForm.ingredientLabel', { n: i + 1 })"
+                [invalid]="submitted() && ingredientsInvalid()"
+                [describedBy]="submitted() && ingredientsInvalid() ? 'ingredients-error' : undefined"
+                [value]="row.name"
+                (input)="setIngredient(row.key, 'name', $event)"
+                (keydown.enter)="ingredientEnter(i, $event)"
+              />
+              <input
+                [id]="'ing-measure-' + row.key"
+                class="ing-measure"
+                zkInput
+                autocomplete="off"
+                maxlength="100"
+                [placeholder]="i18n.t('recipeForm.amount')"
+                [attr.aria-label]="i18n.t('recipeForm.amountLabel', { n: i + 1 })"
+                [value]="row.measure"
+                (input)="setIngredient(row.key, 'measure', $event)"
+                (keydown.enter)="ingredientEnter(i, $event)"
+              />
+              <button
+                type="button"
+                class="row-btn"
+                [id]="'ing-up-' + row.key"
+                [disabled]="first"
+                [attr.aria-label]="i18n.t('recipeForm.moveIngredientUp', { n: i + 1 })"
+                (click)="moveIngredientUp(i)"
+              >
+                <zk-icon name="arrowUp" [size]="20" />
+              </button>
+              <button
+                type="button"
+                class="row-btn"
+                [disabled]="ingredients().length < 2"
+                [attr.aria-label]="i18n.t('recipeForm.removeIngredient', { n: i + 1 })"
+                (click)="removeIngredient(i)"
+              >
+                <zk-icon name="x" [size]="20" />
+              </button>
+            </li>
+            }
+          </ul>
+          @if (submitted() && ingredientsInvalid()) {
+          <p id="ingredients-error" class="error" role="alert">
+            {{ i18n.t('recipeForm.ingredientsError') }}
+          </p>
+          }
+          <button
+            type="button"
+            zkButton="secondary"
+            class="add-row"
+            (click)="addIngredient()"
+          >
+            <zk-icon name="plus" />
+            {{ i18n.t('recipeForm.addIngredient') }}
+          </button>
+        </section>
+
+        <section class="rows" aria-labelledby="method-title">
+          <h2 id="method-title" class="section-title">
+            {{ i18n.t('recipeForm.method') }}
+          </h2>
+          <ol class="row-list">
+            @for (row of steps(); track row.key; let i = $index; let first =
+            $first) {
+            <li class="step-row">
+              <span class="step-number" aria-hidden="true">{{ i + 1 }}</span>
+              <textarea
+                [id]="'step-' + row.key"
+                class="step-text"
+                zkInput
+                rows="2"
+                maxlength="4000"
+                [placeholder]="i18n.t('recipeForm.step')"
+                [attr.aria-label]="i18n.t('recipeForm.stepLabel', { n: i + 1 })"
+                [invalid]="submitted() && stepsInvalid()"
+                [describedBy]="submitted() && stepsInvalid() ? 'steps-error' : undefined"
+                [value]="row.text"
+                (input)="setStep(row.key, $event)"
+              ></textarea>
+              <div class="step-buttons">
+                <button
+                  type="button"
+                  class="row-btn"
+                  [id]="'step-up-' + row.key"
+                  [disabled]="first"
+                  [attr.aria-label]="i18n.t('recipeForm.moveStepUp', { n: i + 1 })"
+                  (click)="moveStepUp(i)"
+                >
+                  <zk-icon name="arrowUp" [size]="20" />
+                </button>
+                <button
+                  type="button"
+                  class="row-btn"
+                  [disabled]="steps().length < 2"
+                  [attr.aria-label]="i18n.t('recipeForm.removeStep', { n: i + 1 })"
+                  (click)="removeStep(i)"
+                >
+                  <zk-icon name="x" [size]="20" />
+                </button>
+              </div>
+            </li>
+            }
+          </ol>
+          @if (submitted() && stepsInvalid()) {
+          <p id="steps-error" class="error" role="alert">
+            {{ i18n.t('recipeForm.stepsError') }}
+          </p>
+          }
+          <button
+            type="button"
+            zkButton="secondary"
+            class="add-row"
+            (click)="addStep()"
+          >
+            <zk-icon name="plus" />
+            {{ i18n.t('recipeForm.addStep') }}
+          </button>
+        </section>
+      </div>
+
+      <div class="side-col">
+        <zk-field
+          for="recipe-photo"
+          [label]="i18n.t('recipeForm.photo')"
+          [hint]="i18n.t('recipeForm.photoHint')"
+          [error]="photoError()"
+        >
+          <input
+            id="recipe-photo"
+            type="url"
+            inputmode="url"
+            zkInput
+            autocomplete="off"
+            maxlength="2048"
+            placeholder="https://"
+            [invalid]="!!photoError()"
+            [describedBy]="photoError() ? 'recipe-photo-hint recipe-photo-error' : 'recipe-photo-hint'"
+            [value]="imageAddress()"
+            (input)="imageAddress.set(text($event))"
+            (blur)="photoTouched.set(true)"
+          />
+        </zk-field>
+        <div class="preview">
+          @if (preview(); as src) {
+          <img
+            [src]="src"
+            [alt]="i18n.t('recipeForm.photoPreview')"
+            (error)="photoFailed.set(true)"
+          />
+          } @else {
+          <p class="preview-empty">
+            {{ photoFailed() ? i18n.t('recipeForm.photoBroken') :
+            i18n.t('recipeForm.photoEmpty') }}
+          </p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="bar">
+      <button
+        type="submit"
+        zkButton="primary"
+        class="save"
+        [disabled]="saving()"
+      >
+        {{ saving() ? i18n.t('recipeForm.saving') : i18n.t('recipeForm.save') }}
+      </button>
+      <a
+        [routerLink]="isEdit() ? ['/my-recipes', id()] : '/my-recipes'"
+        zkButton="ghost"
+        class="cancel"
+        >{{ i18n.t('recipeForm.cancel') }}</a
+      >
+      @if (slowSave()) {
+      <span class="muted waking" role="status"
+        >{{ i18n.t('myRecipes.waking') }}</span
+      >
+      } @else if (draftSaved() && dirty()) {
+      <span class="muted draft-note" role="status"
+        >{{ i18n.t('recipeForm.draftSaved') }}</span
+      >
+      }
+    </div>
+  </form>
+  }
+</div>

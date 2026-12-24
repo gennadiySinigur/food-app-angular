@@ -1,0 +1,120 @@
+<a class="skip-link" href="#main" (click)="focusMain($event)"
+  >{{ i18n.t('app.skipToContent') }}</a
+>
+
+@if (!bare()) {
+<header class="header">
+  <div class="zk-container header-inner">
+    <a routerLink="/" class="logo">{{ i18n.t('app.name') }}</a>
+
+    <nav class="nav" [attr.aria-label]="i18n.t('nav.main')">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-link"
+        >{{ i18n.t('nav.discover') }}</a
+      >
+      <a
+        routerLink="/my-recipes"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        class="nav-link"
+        >{{ i18n.t('nav.myRecipes') }}</a
+      >
+    </nav>
+
+    <div class="actions">
+      <a
+        routerLink="/search"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        class="search-link"
+        [attr.aria-label]="i18n.t('nav.search')"
+        [attr.title]="i18n.t('nav.search')"
+      >
+        <zk-icon name="search" />
+      </a>
+      <a routerLink="/my-recipes/new" zkButton="secondary">
+        <zk-icon name="plus" />
+        {{ i18n.t('nav.addRecipe') }}
+      </a>
+      <zk-theme-switcher />
+      <zk-language-switcher />
+      <zk-profile-menu />
+    </div>
+  </div>
+</header>
+}
+
+<main id="main" class="main" tabindex="-1">
+  <router-outlet />
+</main>
+
+@if (!bare()) {
+<footer class="footer">
+  <div class="zk-container footer-inner">
+    <p class="about">{{ i18n.t('footer.about') }}</p>
+    <ul class="links">
+      <li>
+        <a href="https://www.themealdb.com" rel="noopener" target="_blank"
+          >{{ i18n.t('footer.mealDb') }}</a
+        >
+      </li>
+      <li>
+        <a
+          href="https://github.com/gennadiySinigur/food-app-angular"
+          rel="noopener"
+          target="_blank"
+          >{{ i18n.t('footer.sourceCode') }}</a
+        >
+      </li>
+      <li class="copyright">© {{ year }} {{ i18n.t('app.name') }}</li>
+    </ul>
+  </div>
+</footer>
+
+<nav class="tabbar" [attr.aria-label]="i18n.t('nav.main')">
+  <a
+    routerLink="/"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="{ exact: true }"
+    class="tab"
+  >
+    <zk-icon name="home" [size]="24" />
+    <span class="tab-label">{{ i18n.t('nav.discover') }}</span>
+  </a>
+  <a
+    routerLink="/search"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    class="tab"
+  >
+    <zk-icon name="search" [size]="24" />
+    <span class="tab-label">{{ i18n.t('nav.search') }}</span>
+  </a>
+  <a
+    routerLink="/my-recipes/new"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    class="tab"
+  >
+    <zk-icon name="plus" [size]="24" />
+    <span class="tab-label">{{ i18n.t('nav.add') }}</span>
+  </a>
+  <a
+    routerLink="/my-recipes"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+    class="tab"
+  >
+    <zk-icon name="book" [size]="24" />
+    <span class="tab-label">{{ i18n.t('nav.myRecipes') }}</span>
+  </a>
+</nav>
+}
+
+<zk-toast-outlet />
