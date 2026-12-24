@@ -11,6 +11,7 @@ import {
 import { filter, map } from 'rxjs';
 import { AuthService } from '@auth0/auth0-angular';
 
+import { sessionEnded } from '../core/auth/session';
 import { I18nService } from '../core/i18n/i18n.service';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
@@ -61,11 +62,12 @@ export class AppShell {
 
     // Auth0 sends sign-in failures back as ?error=… on the callback. Say so
     // instead of leaving the user on the page with the Log in button again.
-    // "login_required" only means there is no session yet, which is normal.
+    // No session yet is normal, and when one has ended the page that needed it
+    // asks to log in again.
     inject(AuthService)
       .error$.pipe(takeUntilDestroyed())
       .subscribe((error) => {
-        if ((error as { error?: string }).error !== 'login_required') {
+        if (!sessionEnded(error)) {
           this.toasts.error(this.i18n.t('auth.loginFailed'));
         }
       });

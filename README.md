@@ -10,9 +10,10 @@ Find a recipe for tonight and keep your own. Recipes come from [TheMealDB](https
 - **Search:** results as you type, category and cuisine filters kept in the address, 24 at a time.
 - **Recipe:** ingredients you can tick off, numbered steps, YouTube and source links when the recipe has them.
 - **Cooking mode:** one step per screen in large text, swipe or arrow keys to move, and the screen stays on where the browser allows it.
-- **My recipes:** personal to each account (Auth0). Create, edit and delete, with a draft kept in the browser, a warning before leaving unsaved changes, and a photo by link.
+- **My recipes:** personal to each account (Auth0). Create, edit and delete, with a draft kept in the browser for each account, a warning before leaving unsaved changes, and a photo by link.
 - **Three languages:** English, Romanian and Russian, switched without a reload. The first visit uses the browser's language.
 - **Light and dark:** follows the device, or pick Light or Dark.
+- **Ended session:** the page asks to log in again and brings you back to it, with an unsaved recipe still in the form.
 - **Slow server:** the site starts the sleeping free backend as soon as it opens, says so when a request takes over 5 seconds, repeats a request that was cut off meanwhile, and a repeated save never creates a second copy.
 
 ## Stack

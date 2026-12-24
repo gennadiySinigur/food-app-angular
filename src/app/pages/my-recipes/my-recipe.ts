@@ -19,14 +19,15 @@ import { pageTitle } from '../../core/i18n/title-strategy';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { Skeleton } from '../../ui/skeleton';
-import { EmptyState, ErrorState } from '../../ui/states';
+import { EmptyState } from '../../ui/states';
 import { safeExternalUrl } from '../recipe';
 import { DeleteRecipe } from './delete-recipe';
+import { LoadError } from './load-error';
 
 /** One of the user's own recipes, shown as they typed it. */
 @Component({
   selector: 'zk-my-recipe-page',
-  imports: [RouterLink, Button, Icon, Skeleton, EmptyState, ErrorState],
+  imports: [RouterLink, Button, Icon, Skeleton, EmptyState, LoadError],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-recipe.html',
   styleUrls: ['../recipe.scss', './my-recipe.scss'],

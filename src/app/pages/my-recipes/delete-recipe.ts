@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { MyRecipesService } from '../../core/api/my-recipes.service';
+import { Login } from '../../core/auth/login';
+import { sessionEnded } from '../../core/auth/session';
 import { I18nService } from '../../core/i18n/i18n.service';
 import type { MyRecipe } from '../../core/models/recipe';
 import { ConfirmService } from '../../ui/dialog';
@@ -18,6 +20,7 @@ export class DeleteRecipe {
   private readonly api = inject(MyRecipesService);
   private readonly confirm = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
+  private readonly login = inject(Login);
   private readonly i18n = inject(I18nService);
 
   /** True once the recipe is gone from the server (also when it already was). */
@@ -37,6 +40,10 @@ export class DeleteRecipe {
         defaultValue: undefined,
       });
     } catch (error) {
+      if (sessionEnded(error)) {
+        await this.askToLogIn(name);
+        return false;
+      }
       if (!(error instanceof HttpErrorResponse && error.status === 404)) {
         this.toasts.error(this.i18n.t('myRecipes.deleteFailed', { name }));
         return false;
@@ -44,5 +51,16 @@ export class DeleteRecipe {
     }
     this.toasts.success(this.i18n.t('myRecipes.deleted', { name }));
     return true;
+  }
+
+  private async askToLogIn(name: string): Promise<void> {
+    const ok = await this.confirm.confirm({
+      title: this.i18n.t('auth.sessionEndedTitle'),
+      message: this.i18n.t('myRecipes.deleteSessionEnded', { name }),
+      confirmLabel: this.i18n.t('auth.login'),
+    });
+    if (ok) {
+      await this.login.open();
+    }
   }
 }

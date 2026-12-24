@@ -15,13 +15,14 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { pageTitle } from '../../core/i18n/title-strategy';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
-import { EmptyState, ErrorState } from '../../ui/states';
+import { EmptyState } from '../../ui/states';
+import { LoadError } from '../my-recipes/load-error';
 import { CookMode } from './cook-mode';
 
 /** Cooking mode for one of the user's own recipes. */
 @Component({
   selector: 'zk-my-cook-page',
-  imports: [RouterLink, Button, Skeleton, EmptyState, ErrorState, CookMode],
+  imports: [RouterLink, Button, Skeleton, EmptyState, LoadError, CookMode],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (notFound()) {
@@ -38,7 +39,7 @@ import { CookMode } from './cook-mode';
       </div>
     } @else if (recipe.error()) {
       <div class="zk-container state">
-        <zk-error-state (retry)="recipe.reload()" />
+        <zk-load-error [error]="recipe.error()" (retry)="recipe.reload()" />
       </div>
     } @else if (data(); as r) {
       <zk-cook-mode

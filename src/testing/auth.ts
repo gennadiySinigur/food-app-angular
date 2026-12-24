@@ -1,8 +1,9 @@
 import { Provider } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, of } from 'rxjs';
 
 export interface FakeUser {
+  sub?: string;
   name?: string;
   email?: string;
   picture?: string;
@@ -21,7 +22,7 @@ export function provideFakeAuth(user: FakeUser | null = null): Provider {
       isAuthenticated$: new BehaviorSubject(user !== null),
       isLoading$: new BehaviorSubject(false),
       error$: fakeAuthErrors.asObservable(),
-      loginWithRedirect: vi.fn(),
+      loginWithRedirect: vi.fn(() => of(undefined)),
       logout: vi.fn(),
     },
   };

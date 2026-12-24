@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { provideFakeAuth } from '../../../testing/auth';
 import {
   FakeMyRecipes,
   fakeMyRecipes,
@@ -48,6 +49,7 @@ describe('MyRecipePage', () => {
           ],
           withComponentInputBinding(),
         ),
+        provideFakeAuth({ sub: 'auth0|ana' }),
         provideFakeMyRecipes(api),
       ],
     });
