@@ -15,6 +15,7 @@ import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
 import { IngredientChecks } from '../../core/cooking/ingredient-checks';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { pageTitle } from '../../core/i18n/title-strategy';
 import { Button } from '../../ui/button';
 import { Icon } from '../../ui/icon';
 import { Skeleton } from '../../ui/skeleton';
@@ -54,6 +55,8 @@ export default class MyRecipePage {
   protected readonly data = computed(() =>
     this.recipe.hasValue() ? this.recipe.value() : null,
   );
+  /** The tab shows the recipe's name. */
+  private readonly tabTitle = pageTitle(() => this.data()?.title);
   protected readonly notFound = computed(() => {
     const error = this.recipe.error();
     return error instanceof HttpErrorResponse && error.status === 404;

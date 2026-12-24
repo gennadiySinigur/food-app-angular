@@ -57,6 +57,11 @@ describe('RecipePage', () => {
     expect(el.querySelector('.progress')?.textContent).toContain('2 items');
   });
 
+  it('names the recipe in the browser tab', async () => {
+    await open('52874');
+    expect(document.title).toBe('Beef and Mustard Pie · Zest Kitchen');
+  });
+
   it('counts ticked ingredients', async () => {
     const harness = await open('52874');
     const el = harness.routeNativeElement!;

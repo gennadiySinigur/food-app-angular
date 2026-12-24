@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { pageTitle } from '../../core/i18n/title-strategy';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { EmptyState, ErrorState } from '../../ui/states';
@@ -77,6 +78,11 @@ export default class MyCookPage {
   protected readonly data = computed(() =>
     this.recipe.hasValue() ? this.recipe.value() : null,
   );
+  /** The tab says which recipe is being cooked. */
+  private readonly tabTitle = pageTitle(() => {
+    const name = this.data()?.title;
+    return name ? `${this.i18n.t('cook.title')}: ${name}` : null;
+  });
   protected readonly notFound = computed(() => {
     const error = this.recipe.error();
     return error instanceof HttpErrorResponse && error.status === 404;

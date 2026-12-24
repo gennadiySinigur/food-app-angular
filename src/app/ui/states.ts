@@ -15,7 +15,11 @@ import { Icon } from './icon';
   selector: 'zk-empty-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 class="title" [class.title--page]="level() === 1">{{ heading() }}</h2>
+    @if (level() === 1) {
+      <h1 class="title title--page">{{ heading() }}</h1>
+    } @else {
+      <h2 class="title">{{ heading() }}</h2>
+    }
     @if (text()) {
       <p class="text">{{ text() }}</p>
     }
