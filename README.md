@@ -53,7 +53,7 @@ Open http://localhost:4200. Discover, search and recipes work right away. For My
 npm test                # unit tests, once
 npm run test:watch
 npm run build           # production build in dist/zest-kitchen/browser
-npm run build:staging   # the same with the audience of the staging food-api
+npm run build:preview   # the same with the audience of the staging food-api
 ```
 
 CI runs the tests and both builds on every push to `main` and `redesign` and on pull requests.
@@ -76,7 +76,7 @@ To use your own Auth0 tenant:
 
 ## Deploy
 
-**Vercel** builds the app from this repository with the settings in `vercel.ts`. Production (`main`) talks to the live food-api; preview deployments (pull requests and the `redesign` branch) talk to a staging food-api with its own database, so testing never touches live data. Each food-api has its own Auth0 audience and refuses tokens issued for the other: previews are built with `npm run build:staging`, and every deployment stops if its audience and its food-api don't belong together (`scripts/check-audience.mjs`). Add each address you sign in from to the Auth0 application.
+**Vercel** builds the app from this repository with the settings in `vercel.ts`. Production (`main`) talks to the live food-api; preview deployments (pull requests and the `redesign` branch) talk to a staging food-api with its own database, so testing never touches live data. Each food-api has its own Auth0 audience and refuses tokens issued for the other: previews are built with `npm run build:preview`, and every deployment stops if its audience and its food-api don't belong together (`scripts/check-audience.mjs`). Add each address you sign in from to the Auth0 application.
 
 **food-api** runs on Render's free plan, which sleeps after 15 minutes without requests. The first request after a pause can take a minute or two; the app says so while it waits.
 
