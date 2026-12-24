@@ -12,6 +12,7 @@ import { extractIngredients } from '../../core/api/ingredients';
 import { MealDbService } from '../../core/api/meal-db.service';
 import { splitSteps } from '../../core/api/steps';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { pageTitle } from '../../core/i18n/title-strategy';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
 import { EmptyState, ErrorState } from '../../ui/states';
@@ -74,6 +75,11 @@ export default class MealCookPage {
   protected readonly meal = computed(() =>
     this.recipe.hasValue() ? this.recipe.value() : null,
   );
+  /** The tab says which recipe is being cooked. */
+  private readonly tabTitle = pageTitle(() => {
+    const name = this.meal()?.strMeal;
+    return name ? `${this.i18n.t('cook.title')}: ${name}` : null;
+  });
   protected readonly ingredients = computed(() => {
     const meal = this.meal();
     return meal ? extractIngredients(meal) : [];

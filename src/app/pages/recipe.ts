@@ -15,6 +15,7 @@ import { RecipeSearchService } from '../core/api/recipe-search';
 import { splitSteps } from '../core/api/steps';
 import { IngredientChecks } from '../core/cooking/ingredient-checks';
 import { I18nService } from '../core/i18n/i18n.service';
+import { pageTitle } from '../core/i18n/title-strategy';
 import { Button } from '../ui/button';
 import { Icon } from '../ui/icon';
 import { Skeleton } from '../ui/skeleton';
@@ -69,6 +70,8 @@ export default class RecipePage {
   protected readonly meal = computed(() =>
     this.recipe.hasValue() ? this.recipe.value() : null,
   );
+  /** The tab shows the recipe's name. */
+  private readonly tabTitle = pageTitle(() => this.meal()?.strMeal);
   protected readonly ingredients = computed(() => {
     const meal = this.meal();
     return meal ? extractIngredients(meal) : [];

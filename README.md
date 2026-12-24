@@ -1,33 +1,40 @@
-# Food App
+# Zest Kitchen
 
 [![CI](https://github.com/gennadiySinigur/food-app-angular/actions/workflows/ci.yml/badge.svg)](https://github.com/gennadiySinigur/food-app-angular/actions/workflows/ci.yml)
 
-A recipe app built with Angular. Browse meals from [TheMealDB](https://www.themealdb.com), and keep your own recipes in a separate Spring Boot backend, [food-api](https://github.com/gennadiySinigur/food-api).
+Find a recipe for tonight and keep your own. Recipes come from [TheMealDB](https://www.themealdb.com); your own recipes are stored by a Spring Boot backend, [food-api](https://github.com/gennadiySinigur/food-api).
 
 ## Features
 
-- Browse meal categories, the meals in each one, and full recipe details
-- Add, edit and delete your own recipes, with any number of ingredients
-- Log in with Auth0; the My Recipes page requires it
-- Confirm before deleting: the page is blocked until you answer
+- **Discover:** an idea for today, categories and popular recipes.
+- **Search:** results as you type, category and cuisine filters kept in the address, 24 at a time.
+- **Recipe:** ingredients you can tick off, numbered steps, YouTube and source links when the recipe has them.
+- **Cooking mode:** one step per screen in large text, swipe or arrow keys to move, and the screen stays on where the browser allows it.
+- **My recipes:** personal to each account (Auth0). Create, edit and delete, with a draft kept in the browser, a warning before leaving unsaved changes, and a photo by link.
+- **Three languages:** English, Romanian and Russian, switched without a reload. The first visit uses the browser's language.
+- **Light and dark:** follows the device, or pick Light or Dark.
+- **Slow server:** when the free backend is waking up, a note says so after 5 seconds, and a retried save never creates a second copy.
 
 ## Stack
 
-Angular 14, TypeScript 4.7, RxJS 7, Reactive Forms, Auth0 Angular SDK, SCSS
+Angular 22 (standalone components, signals, zoneless, lazy routes), TypeScript, Angular CDK (dialog, menu, focus), Auth0 Angular SDK, SCSS on CSS variables, Vitest. The font is Plus Jakarta Sans, served with the app.
 
 ## How it fits together
 
 ```mermaid
 flowchart LR
-  App[food-app-angular<br/>localhost:4200] -->|categories, meals| MealDB[TheMealDB API]
-  App -->|my recipes| API[food-api<br/>localhost:8080]
-  App -->|login| Auth0
+  App[Zest Kitchen<br/>Vercel] -->|recipes, search| MealDB[TheMealDB API]
+  App -->|/api/my-recipes| API[food-api<br/>Render]
+  App -->|sign in| Auth0
+  API -->|checks tokens| Auth0
   API --> DB[(PostgreSQL)]
 ```
 
+In production the app calls `/api/...` on its own domain and Vercel forwards it to food-api (see `vercel.ts`), so the browser never makes a cross-origin call.
+
 ## Getting started
 
-You need Node.js and npm. The dev build has been checked on Node.js 22.
+You need Node.js 24 (or 22.22+).
 
 ```bash
 git clone https://github.com/gennadiySinigur/food-app-angular.git
@@ -36,64 +43,69 @@ npm ci
 npm start
 ```
 
-Open http://localhost:4200. Categories and meals work right away.
-
-For My Recipes, also start [food-api](https://github.com/gennadiySinigur/food-api#getting-started) on port 8080.
+Open http://localhost:4200. Discover, search and recipes work right away. For My recipes, also run [food-api](https://github.com/gennadiySinigur/food-api#getting-started) on port 8080.
 
 ### Tests and build
 
 ```bash
-npm test -- --watch=false --browsers=ChromeHeadless
-npm run build
+npm test           # unit tests, once
+npm run test:watch
+npm run build      # production build in dist/zest-kitchen/browser
 ```
+
+CI runs the tests and the build on every push to `main` and `redesign` and on pull requests.
 
 ### Configuration
 
 | Setting | Where |
 | --- | --- |
-| TheMealDB and food-api addresses | `src/environments/environment.ts` |
-| Auth0 domain and client ID | `AuthModule.forRoot` in `src/app/app.module.ts` |
+| TheMealDB and food-api addresses | `src/environments/environment*.ts` |
+| Auth0 domain, client ID and API audience | `src/environments/environment*.ts` |
+| Which food-api production and previews use | `vercel.ts` |
 
-To use your own Auth0 tenant, create a Single Page Application there and add `http://localhost:4200` to its allowed callback URLs, logout URLs and web origins.
+To use your own Auth0 tenant:
 
-## Deploy to Vercel
+1. Create a Single Page Application and add `http://localhost:4200` (and your deployed address) to its allowed callback URLs, logout URLs and web origins.
+2. Create an API whose identifier matches `auth0.audience`, and turn on **Allow Offline Access** so sessions renew with refresh tokens.
+3. In the application's settings, turn on **Refresh Token Rotation**.
 
-`vercel.json` holds the settings, so importing the repository into [Vercel](https://vercel.com) needs no extra setup.
+## Deploy
 
-1. Deploy [food-api](https://github.com/gennadiySinigur/food-api#deploy-for-free) first and copy its Render URL.
-2. In `vercel.json`, replace `REPLACE-WITH-RENDER-SERVICE.onrender.com` with that URL. Vercel forwards `/api/*` to it, and the production build already calls `/api`, so the browser never leaves the app's domain and CORS does not come into play.
-3. Import the repository into Vercel. It builds with `npm run build` on Node.js 22 (set in `engines`) and serves `dist/food-app`. Other paths fall back to `index.html`, so links like `/my-recipes` open directly.
-4. In Auth0, add the Vercel address (for example `https://<project>.vercel.app`) to the allowed callback URLs, logout URLs and web origins.
+**Vercel** builds the app from this repository with the settings in `vercel.ts`. Production (`main`) talks to the live food-api; preview deployments (pull requests and the `redesign` branch) talk to a staging food-api with its own database, so testing never touches live data. Add each address you sign in from to the Auth0 application.
 
-The free Render service stops after 15 minutes without requests, so the first My Recipes request after a pause can take about a minute.
+**food-api** runs on Render's free plan, which sleeps after 15 minutes without requests. The first request after a pause can take a minute or two; the app says so while it waits.
 
 ## Routes
 
 | Path | Page |
 | --- | --- |
-| `/categories` | Meal categories |
-| `/categories/:id` | Meals in a category |
-| `/categories/recipes/:id` | Meal details |
-| `/my-recipes` | Your recipes and the add form (login required) |
-| `/my-recipes/:id` | Your recipe, with edit and delete |
-| `/my-recipes/:id/update` | Edit form |
+| `/` | Discover |
+| `/search?q=&category=&area=` | Search |
+| `/recipes/:id` | Recipe from TheMealDB |
+| `/recipes/:id/cook?step=` | Cooking mode |
+| `/my-recipes` | Your recipes (sign-in required) |
+| `/my-recipes/new` | New recipe |
+| `/my-recipes/:id` | Your recipe |
+| `/my-recipes/:id/edit` | Edit |
+| `/my-recipes/:id/cook?step=` | Cooking mode for your recipe |
+
+Addresses from the old app (`/categories/...`, `/my-recipes/:id/update`, `/about`, `/login`) redirect to their new pages; anything else shows a 404 with a link to Discover.
 
 ## Project structure
 
 ```
 src/app/
-  core/      home, about and auth pages, AuthGuard
-  recipes/   recipe pages, forms, models and API services
-  shared/    header, footer, toast, confirmation and UI blocking
+  core/      API services, auth guard, drafts, ingredient ticks, i18n, theme
+  layout/    app shell (header, footer, phone tab bar), language and theme switchers, profile menu
+  pages/     Discover, search, recipe, cooking mode, my recipes and the form, 404
+  ui/        buttons, fields, chips, recipe card, skeleton, empty and error states, dialog, toast, icons
+src/styles/  design tokens (light and dark) and layout helpers
+src/testing/ fakes for TheMealDB, food-api and Auth0
 ```
 
-## Implementation notes
+## Accessibility
 
-- `RecipesService` caches category and meal requests with `shareReplay`, so going back to a page does not have to repeat the request.
-- TheMealDB returns ingredients as numbered fields (`strIngredient1`, `strMeasure1` and so on). `TransformResponseDataService` turns them into a single list.
-- `ToastService`, `ConfirmationService` and `BlockUIService` work together to handle the delete confirmation.
-
-## Current limitations
-
-- Login protects only the `/my-recipes` page in the browser. The API does not check tokens, and recipes are not tied to a user.
-- The Home, About, Login and Registration pages are placeholders.
+- Text meets WCAG AA contrast in both themes, and controls are at least 44×44px.
+- Every flow works from the keyboard: a skip link, visible focus, menus and dialogs from the Angular CDK, and form rows that move with the keyboard.
+- Icons without text have labels, and the tab title names the page or the recipe.
+- Motion follows `prefers-reduced-motion`.
