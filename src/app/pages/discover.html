@@ -106,7 +106,7 @@
     <div class="grid" [attr.aria-busy]="popular.isLoading()">
       @if (popular.hasValue()) { @for (card of popularCards(); track
       card.link[1]) {
-      <zk-recipe-card [recipe]="card" [priority]="$index < 4" />
+      <zk-recipe-card [recipe]="card" />
       } } @else { @for (i of skeletons; track i) {
       <div class="card-skeleton" aria-hidden="true">
         <zk-skeleton
