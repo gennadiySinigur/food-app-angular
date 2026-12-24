@@ -41,7 +41,11 @@ function type(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
 describe('RecipeFormPage', () => {
   let api: FakeMyRecipes;
 
-  async function open(url: string, recipes = [myRecipe('7', 'Pancakes')]) {
+  async function open(
+    url: string,
+    recipes = [myRecipe('7', 'Pancakes')],
+    user = 'auth0|ana',
+  ) {
     api = fakeMyRecipes(recipes);
     TestBed.configureTestingModule({
       providers: [
@@ -62,7 +66,7 @@ describe('RecipeFormPage', () => {
           ],
           withComponentInputBinding(),
         ),
-        provideFakeAuth({ sub: 'auth0|ana' }),
+        provideFakeAuth({ sub: user }),
         provideFakeMealDb(),
         provideFakeMyRecipes(api),
       ],
@@ -135,7 +139,7 @@ describe('RecipeFormPage', () => {
       expect.any(String),
     );
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
-    expect(localStorage.getItem('zk.draft.new')).toBeNull();
+    expect(localStorage.getItem('zk.user-draft.auth0|ana.new')).toBeNull();
   });
 
   // A save can time out while the waking server still creates the recipe.
@@ -280,8 +284,8 @@ describe('RecipeFormPage', () => {
       await save(harness);
       window.dispatchEvent(
         new StorageEvent('storage', {
-          key: 'zk.draft.new',
-          oldValue: localStorage.getItem('zk.draft.new'),
+          key: 'zk.user-draft.auth0|ana.new',
+          oldValue: localStorage.getItem('zk.user-draft.auth0|ana.new'),
           newValue: null,
         }),
       );
@@ -329,7 +333,9 @@ describe('RecipeFormPage', () => {
     type(q(harness, '#recipe-title'), 'Half-typed stew');
     await settle(harness);
     await new Promise((resolve) => setTimeout(resolve, 450));
-    expect(localStorage.getItem('zk.draft.new')).toContain('Half-typed stew');
+    expect(localStorage.getItem('zk.user-draft.auth0|ana.new')).toContain(
+      'Half-typed stew',
+    );
 
     TestBed.resetTestingModule();
     harness = await open('/my-recipes/new');
@@ -337,6 +343,64 @@ describe('RecipeFormPage', () => {
       'Half-typed stew',
     );
     expect(el(harness).textContent).toContain('changes you hadn’t saved');
+  });
+
+  describe('on a shared computer', () => {
+    const title = (harness: RouterTestingHarness) =>
+      q<HTMLInputElement>(harness, '#recipe-title').value;
+
+    /** Logs in as `user` in a freshly loaded page and types a title there. */
+    async function openAs(user: string, url = '/my-recipes/new') {
+      TestBed.resetTestingModule();
+      return open(url, [myRecipe('7', 'Pancakes')], user);
+    }
+
+    async function draft(harness: RouterTestingHarness, text: string) {
+      type(q(harness, '#recipe-title'), text);
+      await settle(harness);
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    }
+
+    it.each(['/my-recipes/new', '/my-recipes/7/edit'])(
+      'keeps drafts of %s apart for each user',
+      async (url) => {
+        await draft(await openAs('auth0|ana', url), 'Ana’s secret pie');
+
+        let harness = await openAs('google-oauth2|1', url);
+        expect(title(harness)).not.toContain('Ana');
+        expect(harness.routeNativeElement!.textContent).not.toContain(
+          'changes you hadn’t saved',
+        );
+        await draft(harness, 'Bogdan’s soup');
+
+        harness = await openAs('auth0|ana', url);
+        expect(title(harness)).toBe('Ana’s secret pie');
+        harness = await openAs('google-oauth2|1', url);
+        expect(title(harness)).toBe('Bogdan’s soup');
+      },
+    );
+
+    it('removes drafts from before they had an owner', async () => {
+      const old = JSON.stringify({
+        recipe: {
+          title: 'Whose is this?',
+          category: null,
+          imageAddress: null,
+          ingredients: [],
+          steps: [],
+        },
+        savedAt: 1,
+      });
+      localStorage.setItem('zk.draft.new', old);
+      localStorage.setItem('zk.draft.edit:7', old);
+      localStorage.setItem('zk.theme', 'dark');
+
+      const harness = await openAs('auth0|ana');
+      expect(title(harness)).toBe('');
+      expect(Object.keys(localStorage)).not.toContain('zk.draft.new');
+      expect(Object.keys(localStorage)).not.toContain('zk.draft.edit:7');
+      expect(localStorage.getItem('zk.theme')).toBe('dark');
+    });
   });
 
   it('asks before leaving with unsaved changes', async () => {

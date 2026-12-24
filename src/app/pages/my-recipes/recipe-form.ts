@@ -12,8 +12,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '@auth0/auth0-angular';
 import { map } from 'rxjs';
 
 import { MealDbService } from '../../core/api/meal-db.service';
@@ -124,10 +125,18 @@ export default class RecipeFormPage implements LeavablePage {
   readonly id = input<string>();
 
   protected readonly isEdit = computed(() => !!this.id());
-  private readonly draftKey = computed(() => {
-    const id = this.id();
-    return id ? `edit:${id}` : 'new';
-  });
+  /** The signed-in user's id; null when nobody is, undefined until that is known. */
+  private readonly user = toSignal(
+    inject(AuthService).user$.pipe(map((user) => user?.sub ?? null)),
+  );
+  /**
+   * Whose recipe this is. Set once, when the form opens: a session that ends
+   * meanwhile must not cut the form off from its draft.
+   */
+  private readonly owner = signal('');
+  private readonly draftKey = computed(() =>
+    this.drafts.key(this.owner(), this.id()),
+  );
 
   protected readonly existing = rxResource({
     params: () => this.id(),
@@ -152,6 +161,13 @@ export default class RecipeFormPage implements LeavablePage {
   protected readonly steps = signal<StepRow[]>([stepRow()]);
 
   protected readonly ready = signal(false);
+  protected readonly loadError = computed(() => {
+    // Opened after the session ended: say so now, not after the typing.
+    const signedOut = !this.ready() && this.user() === null;
+    return (
+      this.existing.error() ?? (signedOut ? { error: 'login_required' } : null)
+    );
+  });
   protected readonly titleTouched = signal(false);
   protected readonly photoTouched = signal(false);
   protected readonly submitted = signal(false);
@@ -233,7 +249,8 @@ export default class RecipeFormPage implements LeavablePage {
   constructor() {
     // Fill the form once: from the server (edit) or empty (new), then a draft on top.
     effect(() => {
-      if (this.ready()) {
+      const user = this.user();
+      if (this.ready() || !user) {
         return;
       }
       const id = this.id();
@@ -244,7 +261,7 @@ export default class RecipeFormPage implements LeavablePage {
         }
         start = fromRecipe(this.existing.value());
       }
-      untracked(() => this.start(start));
+      untracked(() => this.start(user, start));
     });
 
     // Keep a draft of unsaved changes in this browser.
@@ -272,7 +289,8 @@ export default class RecipeFormPage implements LeavablePage {
     });
   }
 
-  private start(saved: RecipeInput): void {
+  private start(user: string, saved: RecipeInput): void {
+    this.owner.set(user);
     this.fill(saved);
     // Compare in the same normalised shape the form produces.
     const baseline = JSON.stringify(this.value());

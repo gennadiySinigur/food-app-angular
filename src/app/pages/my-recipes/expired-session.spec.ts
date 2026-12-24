@@ -160,11 +160,20 @@ describe('when the session has ended', () => {
     expect(client.loginWithRedirect).toHaveBeenCalledWith(
       expect.objectContaining({ appState: { target: '/my-recipes/new' } }),
     );
-    expect(JSON.stringify(localStorage)).toContain('Green tea');
+    expect(localStorage.getItem('zk.user-draft.auth0|ana.new')).toContain(
+      'Green tea',
+    );
     // The browser must not ask whether to leave: nothing would be lost.
     const leaving = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(false);
+  });
+
+  it('asks before the typing when a new recipe is opened too late', async () => {
+    endSession(client);
+    await open('/my-recipes/new');
+    expect(page().textContent).toContain('Log in again');
+    expect(page().querySelector('form')).toBeNull();
   });
 
   it('asks to log in when a delete is refused, and deletes nothing', async () => {

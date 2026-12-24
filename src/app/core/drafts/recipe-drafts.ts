@@ -3,7 +3,9 @@ import { Injectable, inject } from '@angular/core';
 
 import type { RecipeInput } from '../models/recipe';
 
-const PREFIX = 'zk.draft.';
+const PREFIX = 'zk.user-draft.';
+/** Drafts from before they had an owner. */
+const OLD_PREFIX = 'zk.draft.';
 
 export interface RecipeDraft {
   recipe: RecipeInput;
@@ -35,12 +37,22 @@ function parse(raw: string | null | undefined): RecipeDraft | null {
 
 /**
  * Unsaved recipe forms, kept in this browser so a closed tab or a lost
- * connection doesn't lose the user's typing. One draft for a new recipe,
- * one per recipe being edited.
+ * connection doesn't lose the user's typing. Each user has one draft for a new
+ * recipe and one per recipe being edited. They stay after a logout, for the
+ * next time that user logs in, and the site never shows them to anyone else.
  */
 @Injectable({ providedIn: 'root' })
 export class RecipeDrafts {
   private readonly storage = this.open();
+
+  constructor() {
+    this.removeOld();
+  }
+
+  /** Names a draft: `user` is Auth0's id (sub), `recipeId` is absent for a new recipe. */
+  key(user: string, recipeId?: string): string {
+    return `${user}.${recipeId ? `edit:${recipeId}` : 'new'}`;
+  }
 
   load(key: string): RecipeDraft | null {
     try {
@@ -82,6 +94,20 @@ export class RecipeDrafts {
       return parse(event.oldValue);
     } catch {
       return null;
+    }
+  }
+
+  /** Nobody can tell whose they are, so they can't be shown to anyone. */
+  private removeOld(): void {
+    try {
+      const { storage } = this;
+      for (const name of Object.keys(storage ?? {})) {
+        if (name.startsWith(OLD_PREFIX)) {
+          storage?.removeItem(name);
+        }
+      }
+    } catch {
+      // Storage blocked: nothing to remove.
     }
   }
 

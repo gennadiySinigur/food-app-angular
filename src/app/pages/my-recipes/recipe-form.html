@@ -22,8 +22,8 @@
       >{{ i18n.t('myRecipes.back') }}</a
     >
   </zk-empty-state>
-  } @else if (existing.error()) {
-  <zk-load-error [error]="existing.error()" (retry)="existing.reload()" />
+  } @else if (loadError()) {
+  <zk-load-error [error]="loadError()" (retry)="existing.reload()" />
   } @else if (!ready()) {
   <div class="loading" aria-busy="true">
     <zk-skeleton width="60%" height="3em" />
