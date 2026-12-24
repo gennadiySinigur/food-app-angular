@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
 import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
 import { I18nService } from '../../core/i18n/i18n.service';
-import type { MyRecipe } from '../../core/models/recipe';
+import type { RecipeSummary } from '../../core/models/recipe';
 import { Button } from '../../ui/button';
 import { Input } from '../../ui/field';
 import { Icon } from '../../ui/icon';
@@ -50,11 +50,11 @@ export default class MyRecipesPage {
   });
   protected readonly skeletons = [0, 1, 2];
 
-  protected photo(recipe: MyRecipe): string | null {
+  protected photo(recipe: RecipeSummary): string | null {
     return safeExternalUrl(recipe.imageAddress);
   }
 
-  protected category(recipe: MyRecipe): string {
+  protected category(recipe: RecipeSummary): string {
     return recipe.category ? this.i18n.term('categories', recipe.category) : '';
   }
 
@@ -62,7 +62,7 @@ export default class MyRecipesPage {
     this.query.set((event.target as HTMLInputElement).value);
   }
 
-  protected async remove(recipe: MyRecipe): Promise<void> {
+  protected async remove(recipe: RecipeSummary): Promise<void> {
     if (this.deleting().has(recipe.id)) {
       return;
     }

@@ -17,6 +17,15 @@ export interface MyRecipe {
   version?: number;
 }
 
+/**
+ * A recipe in the list: food-api sends only what the list shows. The whole
+ * recipe comes from `MyRecipesService.get`.
+ */
+export type RecipeSummary = Pick<
+  MyRecipe,
+  'id' | 'title' | 'category' | 'imageAddress'
+>;
+
 /** What the form sends to food-api for a new or changed recipe. */
 export type RecipeInput = Omit<
   MyRecipe,
