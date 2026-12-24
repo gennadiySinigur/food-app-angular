@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import type { MyRecipe, RecipeInput } from '../models/recipe';
+import type { MyRecipe, RecipeInput, RecipeSummary } from '../models/recipe';
 import { retryWhileWaking } from './waking-retry';
 
 /**
@@ -24,8 +24,11 @@ export class MyRecipesService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.myRecipesBaseUrl}/my-recipes`;
 
-  list(): Observable<MyRecipe[]> {
-    return this.http.get<MyRecipe[]>(this.baseUrl).pipe(retryWhileWaking());
+  /** Newest first, without ingredients and steps. */
+  list(): Observable<RecipeSummary[]> {
+    return this.http
+      .get<RecipeSummary[]>(this.baseUrl)
+      .pipe(retryWhileWaking());
   }
 
   get(id: string): Observable<MyRecipe> {

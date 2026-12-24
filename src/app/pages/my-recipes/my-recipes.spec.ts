@@ -14,6 +14,7 @@ import {
   fakeMyRecipes,
   myRecipe,
   provideFakeMyRecipes,
+  summary,
 } from '../../../testing/my-recipes';
 import { environment } from '../../../environments/environment';
 import { RETRY_PAUSE_MS } from '../../core/api/waking-retry';
@@ -162,7 +163,7 @@ describe('MyRecipesPage', () => {
       expect(page.querySelector('zk-error-state')).toBeNull();
 
       await pass(RETRY_PAUSE_MS);
-      http.expectOne(url).flush([myRecipe('a', 'Apple pie')]);
+      http.expectOne(url).flush([summary(myRecipe('a', 'Apple pie'))]);
       await pass(1);
       expect(page.querySelector('.name')?.textContent).toContain('Apple pie');
       expect(page.textContent).not.toContain('The server is waking up');

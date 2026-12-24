@@ -3,7 +3,11 @@ import { Provider } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 
 import { MyRecipesService } from '../app/core/api/my-recipes.service';
-import type { MyRecipe, RecipeInput } from '../app/core/models/recipe';
+import type {
+  MyRecipe,
+  RecipeInput,
+  RecipeSummary,
+} from '../app/core/models/recipe';
 
 export function myRecipe(
   id: string,
@@ -20,6 +24,12 @@ export function myRecipe(
     version: 0,
     ...extra,
   };
+}
+
+/** What food-api sends of a recipe in the list. */
+export function summary(recipe: MyRecipe): RecipeSummary {
+  const { id, title, category, imageAddress } = recipe;
+  return { id, title, category, imageAddress };
 }
 
 export interface FakeMyRecipes {
@@ -62,7 +72,7 @@ export function fakeMyRecipes(initial: MyRecipe[] = []): FakeMyRecipes {
   };
   const fake = {
     store,
-    list: vi.fn((): Observable<MyRecipe[]> => of([...store])),
+    list: vi.fn((): Observable<RecipeSummary[]> => of(store.map(summary))),
     get: vi.fn((id: string): Observable<MyRecipe> => {
       const found = store.find((r) => r.id === id);
       return found ? of(found) : notFound();
