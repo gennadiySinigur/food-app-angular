@@ -37,6 +37,49 @@
     </script>
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="preconnect" href="https://www.themealdb.com" />
+    <script>
+      // On Discover the big photo is a random recipe, so the browser only
+      // learns its address after the app has started and asked TheMealDB.
+      // Ask now instead, and start loading the photo as soon as we know it.
+      // MealDbService.random() picks up this first answer. Keep the sizes
+      // in step with meal-image-loader.ts and the idea photo in discover.html.
+      (function () {
+        if (location.pathname !== "/") return;
+        window.__zkFirstIdea = fetch(
+          "https://www.themealdb.com/api/json/v1/1/random.php",
+        )
+          .then(function (res) {
+            return res.ok ? res.json() : null;
+          })
+          .then(function (data) {
+            var meal = data && data.meals && data.meals[0];
+            var src = meal && meal.strMealThumb;
+            if (src && /^https:\/\/www\.themealdb\.com\//.test(src)) {
+              var link = document.createElement("link");
+              link.rel = "preload";
+              link.as = "image";
+              link.setAttribute("fetchpriority", "high");
+              link.setAttribute(
+                "imagesrcset",
+                src +
+                  "/small 150w, " +
+                  src +
+                  "/medium 350w, " +
+                  src +
+                  "/large 500w, " +
+                  src +
+                  " 700w",
+              );
+              link.setAttribute("imagesizes", "(min-width: 768px) 55vw, 100vw");
+              document.head.appendChild(link);
+            }
+            return data;
+          })
+          .catch(function () {
+            return null;
+          });
+      })();
+    </script>
   </head>
   <body>
     <app-root></app-root>
