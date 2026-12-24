@@ -1,3 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -9,6 +14,8 @@ import {
   myRecipe,
   provideFakeMyRecipes,
 } from '../../../testing/my-recipes';
+import { environment } from '../../../environments/environment';
+import { RETRY_PAUSE_MS } from '../../core/api/waking-retry';
 import { I18nService } from '../../core/i18n/i18n.service';
 import MyRecipesPage from './my-recipes';
 
@@ -121,5 +128,43 @@ describe('MyRecipesPage', () => {
     expect(api.delete).toHaveBeenCalledTimes(1);
     expect(api.delete).toHaveBeenCalledWith('b');
     expect(names(harness)).toEqual(['Apple pie']);
+  });
+
+  it('keeps saying that the server is waking up while a cut-off request is repeated', async () => {
+    vi.useFakeTimers();
+    try {
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideFakeMealDb(),
+        ],
+      });
+      TestBed.inject(I18nService).setLanguage('en');
+      const http = TestBed.inject(HttpTestingController);
+      const url = `${environment.myRecipesBaseUrl}/my-recipes`;
+      const fixture = TestBed.createComponent(MyRecipesPage);
+      const page = fixture.nativeElement as HTMLElement;
+      const pass = async (ms: number) => {
+        await vi.advanceTimersByTimeAsync(ms);
+        fixture.detectChanges();
+      };
+
+      await pass(51_000);
+      expect(page.textContent).toContain('The server is waking up');
+      http.expectOne(url).error(new ProgressEvent('error'), { status: 0 });
+      await pass(1);
+      expect(page.textContent).toContain('The server is waking up');
+      expect(page.querySelector('zk-error-state')).toBeNull();
+
+      await pass(RETRY_PAUSE_MS);
+      http.expectOne(url).flush([myRecipe('a', 'Apple pie')]);
+      await pass(1);
+      expect(page.querySelector('.name')?.textContent).toContain('Apple pie');
+      expect(page.textContent).not.toContain('The server is waking up');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

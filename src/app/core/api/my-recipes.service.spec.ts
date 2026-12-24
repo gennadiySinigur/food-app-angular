@@ -7,6 +7,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
 import { MyRecipesService } from './my-recipes.service';
+import { RETRY_PAUSE_MS } from './waking-retry';
 
 describe('MyRecipesService', () => {
   const base = `${environment.myRecipesBaseUrl}/my-recipes`;
@@ -61,6 +62,57 @@ describe('MyRecipesService', () => {
     http.expectOne({ method: 'DELETE', url: `${base}/1` }).flush(null, {
       status: 204,
       statusText: 'No Content',
+    });
+  });
+
+  describe('when the waking server cuts a request off', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const cutOff = (method: string, url: string) => {
+      const request = http.expectOne({ method, url });
+      vi.advanceTimersByTime(51_000);
+      request.error(new ProgressEvent('error'), { status: 0 });
+      vi.advanceTimersByTime(RETRY_PAUSE_MS);
+      return request;
+    };
+
+    it('repeats reads, updates and deletes', () => {
+      const done = vi.fn();
+      api.list().subscribe(done);
+      cutOff('GET', base);
+      http.expectOne({ method: 'GET', url: base }).flush([]);
+
+      api.get('1').subscribe(done);
+      cutOff('GET', `${base}/1`);
+      http.expectOne({ method: 'GET', url: `${base}/1` }).flush({});
+
+      api.update('1', input).subscribe(done);
+      cutOff('PUT', `${base}/1`);
+      const put = http.expectOne({ method: 'PUT', url: `${base}/1` });
+      expect(put.request.body).toEqual(input);
+      put.flush({ ...input, id: '1' });
+
+      api.delete('1').subscribe(done);
+      cutOff('DELETE', `${base}/1`);
+      http.expectOne({ method: 'DELETE', url: `${base}/1` }).flush(null);
+      expect(done).toHaveBeenCalledTimes(4);
+    });
+
+    it('repeats a create only with the same key', () => {
+      const done = vi.fn();
+      api.create(input, 'key-12345678').subscribe(done);
+      cutOff('POST', base);
+      const again = http.expectOne({ method: 'POST', url: base });
+      expect(again.request.headers.get('Idempotency-Key')).toBe('key-12345678');
+      again.flush({ ...input, id: '1' });
+      expect(done).toHaveBeenCalledTimes(1);
+
+      const failed = vi.fn();
+      api.create(input).subscribe({ error: failed });
+      cutOff('POST', base);
+      http.expectNone({ method: 'POST', url: base });
+      expect(failed).toHaveBeenCalledTimes(1);
     });
   });
 });

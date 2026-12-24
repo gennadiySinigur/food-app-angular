@@ -13,7 +13,7 @@ Find a recipe for tonight and keep your own. Recipes come from [TheMealDB](https
 - **My recipes:** personal to each account (Auth0). Create, edit and delete, with a draft kept in the browser, a warning before leaving unsaved changes, and a photo by link.
 - **Three languages:** English, Romanian and Russian, switched without a reload. The first visit uses the browser's language.
 - **Light and dark:** follows the device, or pick Light or Dark.
-- **Slow server:** when the free backend is waking up, a note says so after 5 seconds, and a retried save never creates a second copy.
+- **Slow server:** the site starts the sleeping free backend as soon as it opens, says so when a request takes over 5 seconds, repeats a request that was cut off meanwhile, and a repeated save never creates a second copy.
 
 ## Stack
 
@@ -74,6 +74,8 @@ To use your own Auth0 tenant:
 **Vercel** builds the app from this repository with the settings in `vercel.ts`. Production (`main`) talks to the live food-api; preview deployments (pull requests and the `redesign` branch) talk to a staging food-api with its own database, so testing never touches live data. Add each address you sign in from to the Auth0 application.
 
 **food-api** runs on Render's free plan, which sleeps after 15 minutes without requests. The first request after a pause can take a minute or two; the app says so while it waits.
+
+To shorten that wait, the app calls `/api/health` once per page load, after the page has loaded and with no token (`src/app/core/api/wake-api.ts`). Known crawlers and test tools are left out. Each wake-up keeps the instance running for about 16 minutes, and Render's 750 free hours a month are shared by all free services of the workspace, so nothing pings it on a schedule. A request that is still cut off while the server starts is repeated for up to 90 seconds if that is safe (`waking-retry.ts`).
 
 ## Routes
 
