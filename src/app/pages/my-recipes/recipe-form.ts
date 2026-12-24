@@ -99,7 +99,10 @@ const EMPTY: RecipeInput = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recipe-form.html',
   styleUrl: './recipe-form.scss',
-  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
+  host: {
+    '(window:beforeunload)': 'onBeforeUnload($event)',
+    '(window:storage)': 'onStorage($event)',
+  },
 })
 export default class RecipeFormPage implements LeavablePage {
   private readonly api = inject(MyRecipesService);
@@ -154,6 +157,13 @@ export default class RecipeFormPage implements LeavablePage {
   /** What the form held when it opened or was last saved, to tell if anything changed. */
   private readonly baseline = signal(JSON.stringify(EMPTY));
   private leaving = false;
+  /**
+   * Tells food-api that a repeated create is the same recipe, so a save that
+   * timed out but reached the server can't make a second copy. It belongs to
+   * the recipe in this form: made by the first attempt, kept with the draft,
+   * and dropped with it. Reused for another recipe, it would overwrite this one.
+   */
+  private createKey: string | undefined;
 
   protected readonly value = computed(() =>
     toRecipeInput({
@@ -237,9 +247,13 @@ export default class RecipeFormPage implements LeavablePage {
       const value = this.value();
       const dirty = this.dirty();
       const key = this.draftKey();
+      if (!dirty) {
+        // Emptied or discarded: what is typed next is another recipe.
+        this.createKey = undefined;
+      }
       const timer = setTimeout(() => {
         if (dirty) {
-          this.drafts.save(key, value);
+          this.drafts.save(key, value, this.createKey);
           this.draftSaved.set(true);
         } else {
           this.drafts.clear(key);
@@ -258,6 +272,7 @@ export default class RecipeFormPage implements LeavablePage {
     const draft = this.drafts.load(this.draftKey());
     if (draft && JSON.stringify(draft.recipe) !== baseline) {
       this.fill(draft.recipe);
+      this.createKey = draft.createKey;
       this.draftRestored.set(true);
     }
     this.ready.set(true);
@@ -398,15 +413,17 @@ export default class RecipeFormPage implements LeavablePage {
     const value = this.value();
     const id = this.id();
     this.saving.set(true);
+    if (!id) {
+      // Stored before sending, so closing the page mid-save keeps the key.
+      this.createKey ??= crypto.randomUUID();
+      this.drafts.save(this.draftKey(), value, this.createKey);
+    }
     const request = id
       ? this.api.update(id, value)
-      : this.api.create(value, this.drafts.createKey());
+      : this.api.create(value, this.createKey);
     request.subscribe({
       next: (saved) => {
         this.drafts.clear(this.draftKey());
-        if (!id) {
-          this.drafts.clearCreateKey();
-        }
         this.baseline.set(JSON.stringify(value));
         this.leaving = true;
         this.toasts.success(this.i18n.t('recipeForm.saved'));
@@ -437,6 +454,14 @@ export default class RecipeFormPage implements LeavablePage {
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
     if (!this.leaving && this.dirty()) {
       event.preventDefault();
+    }
+  }
+
+  /** Another tab saved or discarded the draft this form was restored from. */
+  protected onStorage(event: StorageEvent): void {
+    const removed = this.drafts.removedElsewhere(this.draftKey(), event);
+    if (removed && removed.createKey === this.createKey) {
+      this.createKey = undefined;
     }
   }
 

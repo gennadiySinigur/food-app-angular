@@ -4,11 +4,12 @@ import { Injectable, inject } from '@angular/core';
 import type { RecipeInput } from '../models/recipe';
 
 const PREFIX = 'zk.draft.';
-const CREATE_KEY = 'zk.createKey';
 
 export interface RecipeDraft {
   recipe: RecipeInput;
   savedAt: number;
+  /** Sent with the first attempt to create this recipe; absent before it. */
+  createKey?: string;
 }
 
 function isDraft(value: unknown): value is RecipeDraft {
@@ -19,11 +20,17 @@ function isDraft(value: unknown): value is RecipeDraft {
   const recipe = draft.recipe as Partial<RecipeInput> | undefined;
   return (
     typeof draft.savedAt === 'number' &&
+    (draft.createKey === undefined || typeof draft.createKey === 'string') &&
     !!recipe &&
     typeof recipe.title === 'string' &&
     Array.isArray(recipe.ingredients) &&
     Array.isArray(recipe.steps)
   );
+}
+
+function parse(raw: string | null | undefined): RecipeDraft | null {
+  const parsed: unknown = raw ? JSON.parse(raw) : null;
+  return isDraft(parsed) ? parsed : null;
 }
 
 /**
@@ -37,19 +44,21 @@ export class RecipeDrafts {
 
   load(key: string): RecipeDraft | null {
     try {
-      const raw = this.storage?.getItem(PREFIX + key);
-      const parsed: unknown = raw ? JSON.parse(raw) : null;
-      return isDraft(parsed) ? parsed : null;
+      return parse(this.storage?.getItem(PREFIX + key));
     } catch {
       return null;
     }
   }
 
-  save(key: string, recipe: RecipeInput): void {
+  save(key: string, recipe: RecipeInput, createKey?: string): void {
     try {
       this.storage?.setItem(
         PREFIX + key,
-        JSON.stringify({ recipe, savedAt: Date.now() } satisfies RecipeDraft),
+        JSON.stringify({
+          recipe,
+          savedAt: Date.now(),
+          createKey,
+        } satisfies RecipeDraft),
       );
     } catch {
       // Storage full or blocked: the form still works, only without a draft.
@@ -64,34 +73,15 @@ export class RecipeDrafts {
     }
   }
 
-  /**
-   * The key for creating the new recipe being drafted. It stays the same
-   * across retries and reloads until the recipe is saved, so a save that
-   * timed out but reached the server can't create a second copy.
-   */
-  createKey(): string {
-    try {
-      const existing = this.storage?.getItem(CREATE_KEY);
-      if (existing) {
-        return existing;
-      }
-    } catch {
-      // Fall through to a fresh key.
+  /** The draft another tab just removed by saving or discarding it, if any. */
+  removedElsewhere(key: string, event: StorageEvent): RecipeDraft | null {
+    if (event.key !== PREFIX + key || event.newValue !== null) {
+      return null;
     }
-    const key = crypto.randomUUID();
     try {
-      this.storage?.setItem(CREATE_KEY, key);
+      return parse(event.oldValue);
     } catch {
-      // Without storage the key still covers retries on this page.
-    }
-    return key;
-  }
-
-  clearCreateKey(): void {
-    try {
-      this.storage?.removeItem(CREATE_KEY);
-    } catch {
-      // Nothing to clear.
+      return null;
     }
   }
 

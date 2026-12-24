@@ -8,7 +8,7 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { provideFakeMealDb } from '../../../testing/meal-db';
 import {
@@ -18,6 +18,7 @@ import {
   provideFakeMyRecipes,
 } from '../../../testing/my-recipes';
 import { I18nService } from '../../core/i18n/i18n.service';
+import type { RecipeInput } from '../../core/models/recipe';
 import { confirmLeave } from './confirm-leave';
 import RecipeFormPage, { toRecipeInput } from './recipe-form';
 
@@ -133,7 +134,6 @@ describe('RecipeFormPage', () => {
     );
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
     expect(localStorage.getItem('zk.draft.new')).toBeNull();
-    expect(localStorage.getItem('zk.createKey')).toBeNull();
   });
 
   // A save can time out while the waking server still creates the recipe.
@@ -158,6 +158,157 @@ describe('RecipeFormPage', () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
+  });
+
+  describe('when a save reached the server but looked failed', () => {
+    const wait = (ms: number) =>
+      new Promise((resolve) => setTimeout(resolve, ms));
+
+    /** Creates once per key like food-api; the first answer is lost. */
+    function loseFirstAnswer(): Map<string, RecipeInput> {
+      const saved = new Map<string, RecipeInput>();
+      let first = true;
+      api.create.mockImplementation((recipe: RecipeInput, key?: string) => {
+        saved.set(key!, recipe);
+        if (first) {
+          first = false;
+          return throwError(() => new HttpErrorResponse({ status: 504 }));
+        }
+        return of(myRecipe('100', recipe.title));
+      });
+      return saved;
+    }
+
+    async function write(harness: RouterTestingHarness, title: string) {
+      type(q(harness, '#recipe-title'), title);
+      type(q(harness, '.ing-name'), 'Water');
+      type(q(harness, '.step-text'), 'Boil the water.');
+      await settle(harness);
+    }
+
+    async function save(harness: RouterTestingHarness) {
+      await submit(harness);
+      await settle(harness);
+    }
+
+    const titles = (saved: Map<string, RecipeInput>) =>
+      Array.from(saved.values(), (recipe) => recipe.title);
+
+    const discard = async (harness: RouterTestingHarness) => {
+      q<HTMLButtonElement>(harness, '.notice button').click();
+      await settle(harness);
+    };
+
+    /** A reload, or the tab closed and opened again. */
+    const reopen = () => {
+      TestBed.resetTestingModule();
+      return open('/my-recipes/new');
+    };
+
+    it('keeps it when the draft is discarded for another recipe', async () => {
+      let harness = await open('/my-recipes/new');
+      const saved = loseFirstAnswer();
+      await write(harness, 'Tea');
+      await save(harness);
+      await wait(450);
+
+      const server = api.create.getMockImplementation()!;
+      harness = await reopen();
+      api.create.mockImplementation(server);
+      await discard(harness);
+      await write(harness, 'Coffee');
+      await save(harness);
+
+      expect(titles(saved)).toEqual(['Tea', 'Coffee']);
+    });
+
+    it('keeps it when the form is emptied for another recipe', async () => {
+      const harness = await open('/my-recipes/new');
+      const saved = loseFirstAnswer();
+      await write(harness, 'Tea');
+      await save(harness);
+      type(q(harness, '#recipe-title'), '');
+      type(q(harness, '.ing-name'), '');
+      type(q(harness, '.step-text'), '');
+      await settle(harness);
+      await write(harness, 'Coffee');
+      await save(harness);
+
+      expect(titles(saved)).toEqual(['Tea', 'Coffee']);
+    });
+
+    it('updates it when the restored draft is saved again', async () => {
+      let harness = await open('/my-recipes/new');
+      const saved = loseFirstAnswer();
+      await write(harness, 'Tea');
+      await save(harness);
+      type(q(harness, '#recipe-title'), 'Green tea');
+      await settle(harness);
+      await wait(450);
+
+      const server = api.create.getMockImplementation()!;
+      harness = await reopen();
+      api.create.mockImplementation(server);
+      expect(q<HTMLInputElement>(harness, '#recipe-title').value).toBe(
+        'Green tea',
+      );
+      await save(harness);
+
+      expect(titles(saved)).toEqual(['Green tea']);
+    });
+
+    it('updates it when the page closes right after the save', async () => {
+      let harness = await open('/my-recipes/new');
+      const saved = loseFirstAnswer();
+      await write(harness, 'Tea');
+      await save(harness);
+
+      const server = api.create.getMockImplementation()!;
+      harness = await reopen();
+      api.create.mockImplementation(server);
+      await save(harness);
+
+      expect(titles(saved)).toEqual(['Tea']);
+    });
+
+    it('keeps it when another tab finished the draft open here', async () => {
+      const harness = await open('/my-recipes/new');
+      const saved = loseFirstAnswer();
+      await write(harness, 'Tea');
+      await save(harness);
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'zk.draft.new',
+          oldValue: localStorage.getItem('zk.draft.new'),
+          newValue: null,
+        }),
+      );
+      await write(harness, 'Coffee');
+      await save(harness);
+
+      expect(titles(saved)).toEqual(['Tea', 'Coffee']);
+    });
+
+    it('keeps it when another tab saves a different new recipe', async () => {
+      const harness = await open('/my-recipes/new');
+      const saved = loseFirstAnswer();
+      const other = TestBed.createComponent(RecipeFormPage);
+      // TestBed takes the first form off the page; both must stay submittable.
+      document.body.append(harness.fixture.nativeElement);
+      other.detectChanges();
+      await write(harness, 'Tea');
+      await save(harness);
+
+      const tab = other.nativeElement as HTMLElement;
+      type(tab.querySelector('#recipe-title')!, 'Coffee');
+      type(tab.querySelector('.ing-name')!, 'Beans');
+      type(tab.querySelector('.step-text')!, 'Brew.');
+      // Real tabs don't share a router; here it now asks to leave the first form.
+      tab.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      await wait(0);
+
+      expect(titles(saved)).toEqual(['Tea', 'Coffee']);
+    });
   });
 
   it('rejects a photo link that is not http or https', async () => {
