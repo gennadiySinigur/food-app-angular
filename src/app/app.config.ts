@@ -16,6 +16,7 @@ import {
 import { authHttpInterceptorFn, provideAuth0 } from '@auth0/auth0-angular';
 
 import { environment } from '../environments/environment';
+import { provideMealImages } from './core/api/meal-image-loader';
 import { routes } from './app.routes';
 import { TranslatedTitleStrategy } from './core/i18n/title-strategy';
 
@@ -31,6 +32,7 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     { provide: TitleStrategy, useExisting: TranslatedTitleStrategy },
+    provideMealImages(),
     provideHttpClient(withFetch(), withInterceptors([authHttpInterceptorFn])),
     provideAuth0({
       domain: environment.auth0.domain,

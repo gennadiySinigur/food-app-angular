@@ -111,6 +111,9 @@ $desktop: 768px;
 .main {
   flex: 1 0 auto;
   width: 100%;
+  // While a page's code loads, main is empty. Without a height the footer
+  // would sit in view and then jump down (Lighthouse counted it as layout shift).
+  min-height: 100dvh;
 
   &:focus {
     outline: none;
