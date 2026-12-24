@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, map, shareReplay } from 'rxjs';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { Observable, from, map, of, shareReplay, switchMap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import type {
@@ -16,6 +16,7 @@ import type {
 @Injectable({ providedIn: 'root' })
 export class MealDbService {
   private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
   private readonly baseUrl = environment.mealDbBaseUrl;
   private readonly cache = new Map<string, Observable<unknown>>();
 
@@ -57,11 +58,29 @@ export class MealDbService {
     );
   }
 
-  /** A random recipe. Not cached: every call is a new idea. */
+  /**
+   * A random recipe. Not cached: every call is a new idea. The first call
+   * uses the request index.html started before the app loaded, if any.
+   */
   random(): Observable<MealDetails | null> {
-    return this.http
-      .get<MealDetailsResponse>(`${this.baseUrl}/random.php`)
-      .pipe(map((res) => res.meals?.[0] ?? null));
+    const ask = () =>
+      this.http.get<MealDetailsResponse>(`${this.baseUrl}/random.php`);
+    const early = this.takeEarlyIdea();
+    // If the early request failed, ask again the usual way.
+    const response$ = early
+      ? from(early).pipe(switchMap((res) => (res ? of(res) : ask())))
+      : ask();
+    return response$.pipe(map((res) => res.meals?.[0] ?? null));
+  }
+
+  private takeEarlyIdea(): Promise<MealDetailsResponse | null> | null {
+    const view = this.document.defaultView as
+      (Window & { __zkFirstIdea?: Promise<MealDetailsResponse | null> }) | null;
+    const early = view?.__zkFirstIdea ?? null;
+    if (view) {
+      delete view.__zkFirstIdea;
+    }
+    return early;
   }
 
   details(id: string): Observable<MealDetails | null> {
