@@ -700,7 +700,7 @@ describe('RecipeFormPage', () => {
     /** Another device edits the stored recipe. */
     const editElsewhere = (text: string) =>
       api.service.get('7').subscribe((r) => {
-        api.store[0] = { ...r, title: text, version: r.version! + 1 };
+        api.store[0] = { ...r, title: text, version: r.version + 1 };
       });
 
     /** The next save is stored, but its answer never arrives. */
@@ -834,24 +834,6 @@ describe('RecipeFormPage', () => {
       expect(stored()).toEqual(['My draft']);
     });
 
-    it('works as before with a food-api that has no versions', async () => {
-      const old = myRecipe('7', 'Pancakes');
-      delete old.version;
-      let harness = await open(url, [old]);
-      await write(harness, 'My draft');
-      await draftStored();
-      harness = await reopen();
-
-      expect(conflict(harness)).toBeNull();
-      await save(harness);
-      expect(api.update).toHaveBeenCalledWith(
-        '7',
-        expect.objectContaining({ title: 'My draft' }),
-        undefined,
-      );
-      expect(stored()).toEqual(['My draft']);
-    });
-
     describe('but it was this form’s own save, and only the answer was lost', () => {
       it('saves the same text again', async () => {
         const harness = await open(url);
@@ -952,6 +934,27 @@ describe('RecipeFormPage', () => {
 
         expect(stored()).toEqual(['Mint tea']);
         expect(TestBed.inject(Location).path()).toBe('/my-recipes/100');
+      });
+
+      it('sends a version for a draft from before versions too', async () => {
+        const { title, ingredients, steps } = myRecipe('', 'Tea');
+        localStorage.setItem(
+          'zk.user-draft.auth0|ana.new',
+          JSON.stringify({
+            recipe: { title, ingredients, steps },
+            createKey: 'key-12345678',
+            savedAt: 1,
+          }),
+        );
+        const harness = await open('/my-recipes/new', []);
+        await save(harness);
+
+        expect(stored()).toEqual(['Tea']);
+        expect(api.create).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'Tea' }),
+          'key-12345678',
+          0,
+        );
       });
 
       it('asks when it was edited elsewhere', async () => {

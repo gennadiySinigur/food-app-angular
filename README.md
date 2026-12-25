@@ -27,7 +27,7 @@ Angular 22 (standalone components, signals, zoneless, lazy routes), TypeScript, 
 ```mermaid
 flowchart LR
   App[Zest Kitchen<br/>Vercel] -->|recipes, search| MealDB[TheMealDB API]
-  App -->|/api/my-recipes| API[food-api<br/>Render]
+  App -->|/api/v1/my-recipes| API[food-api<br/>Render]
   App -->|sign in| Auth0
   API -->|checks tokens| Auth0
   API --> DB[(PostgreSQL)]
@@ -83,7 +83,9 @@ To use your own Auth0 tenant:
 
 To shorten that wait, the app calls `/api/health` once per page load, after the page has loaded and with no token (`src/app/core/api/wake-api.ts`). Known crawlers and test tools are left out. Each wake-up keeps the instance running for about 16 minutes, and Render's 750 free hours a month are shared by all free services of the workspace, so nothing pings it on a schedule. A request that is still cut off while the server starts is repeated for up to 90 seconds if that is safe (`waking-retry.ts`).
 
-**Errors.** Every error of food-api carries a `code` ([the list](https://github.com/gennadiySinigur/food-api#errors)). `src/app/core/api/api-error.ts` reads it, and the pages decide by it: `recipe_invalid` names the fields to correct, `recipe_changed` opens the choice of versions, `recipe_not_found` means that the recipe was deleted. The texts come from the app's dictionaries. Errors without a code still work by their status, so the app also runs with a food-api from before the codes.
+**Errors.** Every error of food-api carries a `code` ([the list](https://github.com/gennadiySinigur/food-api#errors)). `src/app/core/api/api-error.ts` reads it, and the pages decide by it: `recipe_invalid` names the fields to correct, `recipe_changed` opens the choice of versions, `recipe_not_found` means that the recipe was deleted. The texts come from the app's dictionaries. Errors without a code, such as those of a proxy, are read by their status.
+
+**Versions.** The app calls food-api at `/api/v1` (only the wake-up call has no version), so release a food-api that has it first. With an older one My recipes doesn't load and saving fails, and the drafts stay. The list comes in parts of up to 200 recipes; `my-recipes.service.ts` puts them together, because the search on the page looks through all of them.
 
 ## Routes
 
