@@ -8,7 +8,7 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 
 import { provideFakeAuth } from '../../../testing/auth';
 import { provideFakeMealDb } from '../../../testing/meal-db';
@@ -16,11 +16,14 @@ import {
   FakeMyRecipes,
   fakeMyRecipes,
   myRecipe,
+  problem,
   provideFakeMyRecipes,
 } from '../../../testing/my-recipes';
 import { I18nService } from '../../core/i18n/i18n.service';
+import type { Violation } from '../../core/api/api-error';
 import type { RecipeDraft } from '../../core/drafts/recipe-drafts';
-import type { RecipeInput } from '../../core/models/recipe';
+import type { MyRecipe, RecipeInput } from '../../core/models/recipe';
+import { ToastService } from '../../ui/toast';
 import { confirmLeave } from './confirm-leave';
 import RecipeFormPage, { toRecipeInput } from './recipe-form';
 
@@ -463,6 +466,206 @@ describe('RecipeFormPage', () => {
       0,
     );
     expect(TestBed.inject(Location).path()).toBe('/my-recipes/7');
+  });
+
+  describe('when food-api refuses the recipe', () => {
+    const url = '/my-recipes/7/edit';
+    const toasts = () =>
+      TestBed.inject(ToastService)
+        .toasts()
+        .map((toast) => toast.message);
+    const marked = (harness: RouterTestingHarness) =>
+      Array.from(el(harness).querySelectorAll('[aria-invalid]'));
+    /** The error text that a control points at. */
+    const errorOf = (harness: RouterTestingHarness, control: Element) =>
+      control
+        .getAttribute('aria-describedby')!
+        .split(' ')
+        .map((id) => q(harness, `#${id}`).textContent!.trim())
+        .at(-1);
+
+    /** Opens the recipe and saves it; the first answer names these fields. */
+    async function refuse(
+      violations: Violation[],
+      recipe: Partial<MyRecipe> = {},
+    ) {
+      const harness = await open(url, [myRecipe('7', 'Pancakes', recipe)]);
+      await fail(harness, problem(400, 'recipe_invalid', { violations }));
+      return harness;
+    }
+
+    async function fail(harness: RouterTestingHarness, error: unknown) {
+      api.update.mockReturnValueOnce(throwError(() => error));
+      await submit(harness);
+      await settle(harness);
+    }
+
+    it('points at the wrong field until it is corrected', async () => {
+      const harness = await refuse(
+        [{ field: 'imageAddress', code: 'pattern' }],
+        { imageAddress: 'HTTPS://example.com/pancakes.jpg' },
+      );
+
+      const photo = q<HTMLInputElement>(harness, '#recipe-photo');
+      expect(marked(harness)).toEqual([photo]);
+      expect(errorOf(harness, photo)).toBe(
+        'Use a link that starts with https://',
+      );
+      expect(document.activeElement).toBe(photo);
+      expect(toasts()).toEqual([]);
+
+      type(photo, 'https://example.com/pancakes.jpg');
+      await settle(harness);
+      expect(marked(harness)).toEqual([]);
+      await submit(harness);
+      await settle(harness);
+      expect(TestBed.inject(Location).path()).toBe('/my-recipes/7');
+    });
+
+    it('points at the first ingredient over the limit', async () => {
+      const harness = await refuse(
+        [{ field: 'ingredients', code: 'size', max: 2 }],
+        {
+          ingredients: ['Flour', 'Milk', 'Eggs', 'Salt'].map((name) => ({
+            name,
+            measure: null,
+          })),
+        },
+      );
+      const removeLast = async () => {
+        const rows = el(harness).querySelectorAll('.ingredient-row');
+        rows[rows.length - 1]
+          .querySelector<HTMLButtonElement>('.row-btn:last-child')!
+          .click();
+        await settle(harness);
+      };
+
+      const third = el(harness).querySelectorAll('.ing-name')[2];
+      expect(marked(harness)).toEqual([third]);
+      expect(errorOf(harness, third)).toBe('You can save up to 2');
+      expect(document.activeElement).toBe(third);
+
+      await removeLast();
+      expect(q(harness, '#ingredients-error')).not.toBeNull();
+      await removeLast();
+      expect(q(harness, '#ingredients-error')).toBeNull();
+    });
+
+    it('finds the row, though empty rows are not sent', async () => {
+      const harness = await open(url, [
+        myRecipe('7', 'Pancakes', {
+          ingredients: ['Flour', 'Milk', 'Eggs'].map((name) => ({
+            name,
+            measure: '1',
+          })),
+          steps: ['Mix.', 'Fry.'],
+        }),
+      ]);
+      type(q(harness, '.ing-name'), '');
+      type(q(harness, '.step-text'), '');
+      await settle(harness);
+      await fail(
+        harness,
+        problem(400, 'recipe_invalid', {
+          violations: [
+            { field: 'steps[0]', code: 'size', max: 4000 },
+            { field: 'ingredients[1].measure', code: 'size', max: 100 },
+          ],
+        }),
+      );
+
+      const measure = el(harness).querySelectorAll('.ing-measure')[2];
+      const step = el(harness).querySelectorAll('.step-text')[1];
+      expect(marked(harness)).toEqual([measure, step]);
+      expect(errorOf(harness, measure)).toBe(
+        'You can save up to 100 characters',
+      );
+      expect(errorOf(harness, step)).toBe('You can save up to 4000 characters');
+      // The first on the page, not the first in the answer.
+      expect(document.activeElement).toBe(measure);
+    });
+
+    it('says it in the user’s language, also after a switch', async () => {
+      const harness = await refuse([{ field: 'title', code: 'size', max: 5 }]);
+      TestBed.inject(I18nService).setLanguage('ru');
+      await settle(harness);
+
+      expect(errorOf(harness, q(harness, '#recipe-title'))).toBe(
+        'Можно сохранить не больше 5 знаков',
+      );
+    });
+
+    it('marks the field for a reason it doesn’t know', async () => {
+      const harness = await refuse([{ field: 'category', code: 'retired' }]);
+      expect(errorOf(harness, q(harness, '#recipe-category'))).toBe(
+        'This can’t be saved as it is',
+      );
+    });
+
+    it('doesn’t mark what was corrected while the save was running', async () => {
+      const harness = await open(url);
+      const answer = new Subject<MyRecipe>();
+      api.update.mockReturnValueOnce(answer);
+      await submit(harness);
+      type(q(harness, '#recipe-title'), 'Thin pancakes');
+      answer.error(
+        problem(400, 'recipe_invalid', {
+          violations: [{ field: 'title', code: 'size', max: 5 }],
+        }),
+      );
+      await settle(harness);
+
+      expect(marked(harness)).toEqual([]);
+      expect(toasts()).toHaveLength(1);
+    });
+
+    it.each([
+      [
+        'a field it doesn’t have',
+        problem(400, 'recipe_invalid', {
+          violations: [{ field: 'servings', code: 'required' }],
+        }),
+      ],
+      [
+        'no code, as before the codes',
+        new HttpErrorResponse({ status: 400, error: { errors: {} } }),
+      ],
+    ])('asks to check the fields for %s', async (_, error) => {
+      const harness = await open(url);
+      await fail(harness, error);
+
+      expect(marked(harness)).toEqual([]);
+      expect(toasts()).toEqual([expect.stringContaining('Check the fields')]);
+    });
+
+    it.each([
+      ['food-api failed', problem(500, 'internal_server_error')],
+      ['the server didn’t answer', new HttpErrorResponse({ status: 504 })],
+      ['the address is wrong', problem(404, 'not_found')],
+    ])('offers to try again when %s', async (_, error) => {
+      const harness = await open(url);
+      await fail(harness, error);
+
+      expect(toasts()).toEqual([expect.stringContaining('try again')]);
+      expect(el(harness).textContent).not.toContain('deleted elsewhere');
+    });
+
+    it('understands a food-api from before the codes', async () => {
+      const harness = await open(url);
+      const current = myRecipe('7', 'Phone pancakes', { version: 1 });
+      await fail(
+        harness,
+        new HttpErrorResponse({ status: 409, error: { current } }),
+      );
+      expect(q(harness, '#recipe-conflict')).not.toBeNull();
+      Array.from(el(harness).querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === 'Keep the other one')!
+        .click();
+      await settle(harness);
+
+      await fail(harness, new HttpErrorResponse({ status: 404 }));
+      expect(el(harness).textContent).toContain('deleted elsewhere');
+    });
   });
 
   describe('when the recipe changes somewhere else', () => {

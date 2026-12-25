@@ -84,10 +84,16 @@
           />
         </zk-field>
 
-        <zk-field for="recipe-category" [label]="i18n.t('recipeForm.category')">
+        <zk-field
+          for="recipe-category"
+          [label]="i18n.t('recipeForm.category')"
+          [error]="categoryError()"
+        >
           <select
             id="recipe-category"
             zkInput
+            [invalid]="!!categoryError()"
+            [describedBy]="categoryError() ? 'recipe-category-error' : undefined"
             [value]="category()"
             (change)="category.set(text($event))"
           >
@@ -118,8 +124,8 @@
                 maxlength="200"
                 [placeholder]="i18n.t('recipeForm.ingredient')"
                 [attr.aria-label]="i18n.t('recipeForm.ingredientLabel', { n: i + 1 })"
-                [invalid]="submitted() && ingredientsInvalid()"
-                [describedBy]="submitted() && ingredientsInvalid() ? 'ingredients-error' : undefined"
+                [invalid]="ingredientsMissing() || !!refused('ing-name-' + row.key)"
+                [describedBy]="ingredientsMissing() || refused('ing-name-' + row.key) ? 'ingredients-error' : undefined"
                 [value]="row.name"
                 (input)="setIngredient(row.key, 'name', $event)"
                 (keydown.enter)="ingredientEnter(i, $event)"
@@ -132,6 +138,8 @@
                 maxlength="100"
                 [placeholder]="i18n.t('recipeForm.amount')"
                 [attr.aria-label]="i18n.t('recipeForm.amountLabel', { n: i + 1 })"
+                [invalid]="!!refused('ing-measure-' + row.key)"
+                [describedBy]="refused('ing-measure-' + row.key) ? 'ingredients-error' : undefined"
                 [value]="row.measure"
                 (input)="setIngredient(row.key, 'measure', $event)"
                 (keydown.enter)="ingredientEnter(i, $event)"
@@ -158,10 +166,8 @@
             </li>
             }
           </ul>
-          @if (submitted() && ingredientsInvalid()) {
-          <p id="ingredients-error" class="error" role="alert">
-            {{ i18n.t('recipeForm.ingredientsError') }}
-          </p>
+          @if (ingredientsError(); as error) {
+          <p id="ingredients-error" class="error" role="alert">{{ error }}</p>
           }
           <button
             type="button"
@@ -191,8 +197,8 @@
                 maxlength="4000"
                 [placeholder]="i18n.t('recipeForm.step')"
                 [attr.aria-label]="i18n.t('recipeForm.stepLabel', { n: i + 1 })"
-                [invalid]="submitted() && stepsInvalid()"
-                [describedBy]="submitted() && stepsInvalid() ? 'steps-error' : undefined"
+                [invalid]="stepsMissing() || !!refused('step-' + row.key)"
+                [describedBy]="stepsMissing() || refused('step-' + row.key) ? 'steps-error' : undefined"
                 [value]="row.text"
                 (input)="setStep(row.key, $event)"
               ></textarea>
@@ -220,10 +226,8 @@
             </li>
             }
           </ol>
-          @if (submitted() && stepsInvalid()) {
-          <p id="steps-error" class="error" role="alert">
-            {{ i18n.t('recipeForm.stepsError') }}
-          </p>
+          @if (stepsError(); as error) {
+          <p id="steps-error" class="error" role="alert">{{ error }}</p>
           }
           <button
             type="button"

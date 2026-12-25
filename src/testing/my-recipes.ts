@@ -42,14 +42,15 @@ export interface FakeMyRecipes {
   delete: ReturnType<typeof vi.fn>;
 }
 
-const notFound = () =>
-  throwError(
-    () => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }),
-  );
+/** An error in food-api's format. */
+export const problem = (status: number, code: string, extra: object = {}) =>
+  new HttpErrorResponse({ status, error: { status, code, ...extra } });
+
+const notFound = () => throwError(() => problem(404, 'recipe_not_found'));
 
 /** food-api's answer to a save made from a version that is no longer the stored one. */
 const editedElsewhere = (current: MyRecipe) =>
-  throwError(() => new HttpErrorResponse({ status: 409, error: { current } }));
+  throwError(() => problem(409, 'recipe_changed', { current }));
 
 /** An in-memory food-api for unit tests. Every method is a spy. */
 export function fakeMyRecipes(initial: MyRecipe[] = []): FakeMyRecipes {

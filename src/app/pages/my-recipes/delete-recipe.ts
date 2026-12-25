@@ -1,7 +1,7 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { recipeNotFound } from '../../core/api/api-error';
 import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { Login } from '../../core/auth/login';
 import { sessionEnded } from '../../core/auth/session';
@@ -44,7 +44,7 @@ export class DeleteRecipe {
         await this.askToLogIn(name);
         return false;
       }
-      if (!(error instanceof HttpErrorResponse && error.status === 404)) {
+      if (!recipeNotFound(error)) {
         this.toasts.error(this.i18n.t('myRecipes.deleteFailed', { name }));
         return false;
       }

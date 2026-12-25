@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +8,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
+import { recipeNotFound } from '../../core/api/api-error';
 import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -84,8 +84,7 @@ export default class MyCookPage {
     const name = this.data()?.title;
     return name ? `${this.i18n.t('cook.title')}: ${name}` : null;
   });
-  protected readonly notFound = computed(() => {
-    const error = this.recipe.error();
-    return error instanceof HttpErrorResponse && error.status === 404;
-  });
+  protected readonly notFound = computed(() =>
+    recipeNotFound(this.recipe.error()),
+  );
 }

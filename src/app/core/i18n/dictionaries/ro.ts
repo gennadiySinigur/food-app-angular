@@ -142,6 +142,11 @@ export const ro: Dictionary = {
     saved: 'Rețeta a fost salvată',
     saveFailed:
       'Nu am putut salva rețeta. Ciorna rămâne, așa că poți încerca din nou.',
+    tooLong: 'Se pot salva cel mult {max} de caractere',
+    tooMany: 'Se pot salva cel mult {max}',
+    refused: 'Nu se poate salva așa',
+    saveRefused:
+      'Rețeta nu este salvată: ceva nu e completat corect. Verifică câmpurile, ciorna rămâne.',
     saveSessionEnded:
       'Sesiunea a expirat. Rețeta nu este încă salvată, dar găsești ciorna aici după ce te conectezi din nou.',
     conflict:
