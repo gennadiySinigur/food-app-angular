@@ -15,6 +15,7 @@ Find a recipe for tonight and keep your own. Recipes come from [TheMealDB](https
 - **Light and dark:** follows the device, or pick Light or Dark.
 - **Ended session:** the page asks to log in again and brings you back to it, with an unsaved recipe still in the form.
 - **Edited in two places:** if a recipe was changed on another device in the meantime, the form keeps your text and asks which version to keep. If it was deleted there, you can save your text as a new recipe.
+- **Refused recipe:** when food-api refuses a field, the form marks that field and says what to correct, in the user's language. It suggests trying again only when that can help.
 - **Slow server:** the site starts the sleeping free backend as soon as it opens, says so when a request takes over 5 seconds, repeats a request that was cut off meanwhile, and a repeated save never creates a second copy.
 
 ## Stack
@@ -81,6 +82,8 @@ To use your own Auth0 tenant:
 **food-api** runs on Render's free plan, which sleeps after 15 minutes without requests. The first request after a pause can take a minute or two; the app says so while it waits.
 
 To shorten that wait, the app calls `/api/health` once per page load, after the page has loaded and with no token (`src/app/core/api/wake-api.ts`). Known crawlers and test tools are left out. Each wake-up keeps the instance running for about 16 minutes, and Render's 750 free hours a month are shared by all free services of the workspace, so nothing pings it on a schedule. A request that is still cut off while the server starts is repeated for up to 90 seconds if that is safe (`waking-retry.ts`).
+
+**Errors.** Every error of food-api carries a `code` ([the list](https://github.com/gennadiySinigur/food-api#errors)). `src/app/core/api/api-error.ts` reads it, and the pages decide by it: `recipe_invalid` names the fields to correct, `recipe_changed` opens the choice of versions, `recipe_not_found` means that the recipe was deleted. The texts come from the app's dictionaries. Errors without a code still work by their status, so the app also runs with a food-api from before the codes.
 
 ## Routes
 

@@ -147,6 +147,11 @@ export const en = {
     saved: 'Recipe saved',
     saveFailed:
       'Couldn’t save the recipe. Your draft is kept, so you can try again.',
+    tooLong: 'You can save up to {max} characters',
+    tooMany: 'You can save up to {max}',
+    refused: 'This can’t be saved as it is',
+    saveRefused:
+      'The recipe isn’t saved because something in it wasn’t accepted. Check the fields, your draft is kept.',
     saveSessionEnded:
       'Your session has ended. The recipe isn’t saved yet, but your draft will be here after you log in again.',
     conflict:

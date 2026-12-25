@@ -1,9 +1,10 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import type { MyRecipe, RecipeInput, RecipeSummary } from '../models/recipe';
+import { hasStatus } from './api-error';
 import { retryWhileWaking } from './waking-retry';
 
 /**
@@ -75,7 +76,7 @@ export class MyRecipesService {
 
 /** The recipe as it is stored now, if a save was refused because it has changed. */
 export function editedElsewhere(error: unknown): MyRecipe | null {
-  if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
+  if (!hasStatus(error, 409, 'recipe_changed')) {
     return null;
   }
   const body = error.error as { current?: MyRecipe } | null;

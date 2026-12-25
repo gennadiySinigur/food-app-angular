@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +10,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
+import { recipeNotFound } from '../../core/api/api-error';
 import { MyRecipesService } from '../../core/api/my-recipes.service';
 import { slowStart } from '../../core/api/slow-start';
 import { IngredientChecks } from '../../core/cooking/ingredient-checks';
@@ -58,10 +58,9 @@ export default class MyRecipePage {
   );
   /** The tab shows the recipe's name. */
   private readonly tabTitle = pageTitle(() => this.data()?.title);
-  protected readonly notFound = computed(() => {
-    const error = this.recipe.error();
-    return error instanceof HttpErrorResponse && error.status === 404;
-  });
+  protected readonly notFound = computed(() =>
+    recipeNotFound(this.recipe.error()),
+  );
   protected readonly photo = computed(() =>
     this.photoFailed() ? null : safeExternalUrl(this.data()?.imageAddress),
   );

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -17,6 +18,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@auth0/auth0-angular';
 import { map } from 'rxjs';
 
+import {
+  type Violation,
+  recipeNotFound,
+  violations,
+} from '../../core/api/api-error';
 import { MealDbService } from '../../core/api/meal-db.service';
 import {
   MyRecipesService,
@@ -26,7 +32,7 @@ import { slowStart } from '../../core/api/slow-start';
 import { Login } from '../../core/auth/login';
 import { sessionEnded } from '../../core/auth/session';
 import { RecipeDrafts, SaveBase } from '../../core/drafts/recipe-drafts';
-import { I18nService } from '../../core/i18n/i18n.service';
+import { I18nService, type TranslationKey } from '../../core/i18n/i18n.service';
 import type { MyRecipe, RecipeInput } from '../../core/models/recipe';
 import { Button } from '../../ui/button';
 import { ConfirmService } from '../../ui/dialog';
@@ -49,6 +55,27 @@ interface StepRow {
   text: string;
 }
 
+/** What a save sent, with the rows it was made from. */
+interface Sent {
+  recipe: RecipeInput;
+  ingredients: readonly IngredientRow[];
+  steps: readonly StepRow[];
+}
+
+/** Something that food-api refused in the last save. */
+interface Refusal {
+  /** Id of the control to correct. */
+  control: string;
+  /** The list it is in: rows have no error text of their own, their list has. */
+  list?: 'ingredients' | 'steps';
+  message: TranslationKey;
+  max?: number;
+  /** Whether the form still holds what was refused. */
+  holds: () => boolean;
+}
+
+/** `ingredients`, `ingredients[2]` or `ingredients[2].name`. */
+const FIELD_PATTERN = /^(\w+)(?:\[(\d+)\](?:\.(\w+))?)?$/;
 const PHOTO_PATTERN = /^https?:\/\/\S+$/i;
 const DRAFT_DELAY_MS = 400;
 /** Unanswered saves worth remembering; older ones cost storage and hardly ever matter. */
@@ -127,6 +154,7 @@ export default class RecipeFormPage implements LeavablePage {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly i18n = inject(I18nService);
 
   /** Route parameter; absent on /my-recipes/new. */
@@ -153,7 +181,7 @@ export default class RecipeFormPage implements LeavablePage {
   protected readonly slow = slowStart(this.existing.isLoading);
   /** With a draft of the deleted recipe the form opens anyway, see `gone`. */
   protected readonly notFound = computed(
-    () => !this.ready() && isNotFound(this.existing.error()),
+    () => !this.ready() && recipeNotFound(this.existing.error()),
   );
 
   protected readonly categories = rxResource({
@@ -239,15 +267,40 @@ export default class RecipeFormPage implements LeavablePage {
   protected readonly stepsInvalid = computed(
     () => this.value().steps.length === 0,
   );
+  /** What food-api refused in the last save. The form's own checks let it through. */
+  private readonly refusals = signal<readonly Refusal[]>([]);
+  private readonly standing = computed(() =>
+    this.refusals().filter((refusal) => refusal.holds()),
+  );
+
   protected readonly titleError = computed(() =>
     this.titleInvalid() && (this.titleTouched() || this.submitted())
       ? this.i18n.t('recipeForm.nameError')
-      : null,
+      : this.refused('recipe-title'),
+  );
+  protected readonly categoryError = computed(() =>
+    this.refused('recipe-category'),
   );
   protected readonly photoError = computed(() =>
     this.photoInvalid() && (this.photoTouched() || this.submitted())
       ? this.i18n.t('recipeForm.photoError')
-      : null,
+      : this.refused('recipe-photo'),
+  );
+  protected readonly ingredientsMissing = computed(
+    () => this.submitted() && this.ingredientsInvalid(),
+  );
+  protected readonly ingredientsError = computed(() =>
+    this.ingredientsMissing()
+      ? this.i18n.t('recipeForm.ingredientsError')
+      : this.refusedIn('ingredients'),
+  );
+  protected readonly stepsMissing = computed(
+    () => this.submitted() && this.stepsInvalid(),
+  );
+  protected readonly stepsError = computed(() =>
+    this.stepsMissing()
+      ? this.i18n.t('recipeForm.stepsError')
+      : this.refusedIn('steps'),
   );
 
   protected readonly photoFailed = linkedSignal({
@@ -396,6 +449,7 @@ export default class RecipeFormPage implements LeavablePage {
     this.fill(JSON.parse(this.baseline()) as RecipeInput);
     this.draftRestored.set(false);
     this.submitted.set(false);
+    this.refusals.set([]);
     this.titleTouched.set(false);
     this.photoTouched.set(false);
   }
@@ -514,9 +568,15 @@ export default class RecipeFormPage implements LeavablePage {
     }
 
     const value = this.value();
+    const sent: Sent = {
+      recipe: value,
+      ingredients: this.ingredients().filter((row) => row.name.trim()),
+      steps: this.steps().filter((row) => row.text.trim()),
+    };
     const id = this.id();
     const creating = this.creating();
     this.saving.set(true);
+    this.refusals.set([]);
     this.loginNeeded.set(false);
     const base: SaveBase = {
       ...this.base,
@@ -558,17 +618,105 @@ export default class RecipeFormPage implements LeavablePage {
           this.focus('recipe-conflict');
         } else if (sessionEnded(error)) {
           this.loginNeeded.set(true);
-        } else if (!creating && isNotFound(error)) {
+        } else if (!creating && recipeNotFound(error)) {
           this.base = NEW;
           this.baseline.set(JSON.stringify(EMPTY));
           this.draftRestored.set(false);
           this.gone.set(true);
           this.focus('recipe-gone');
         } else {
-          this.toasts.error(this.i18n.t('recipeForm.saveFailed'));
+          this.showRefusal(error, sent);
         }
       },
     });
+  }
+
+  /** Points at the fields to correct. Without any, says whether a repeat can help. */
+  private showRefusal(error: unknown, sent: Sent): void {
+    this.refusals.set(
+      violations(error)
+        .map((violation) => this.locate(violation, sent))
+        .filter((refusal) => refusal !== null),
+    );
+    if (this.standing().length) {
+      this.focusFirstInvalid();
+      return;
+    }
+    const invalid = error instanceof HttpErrorResponse && error.status === 400;
+    this.toasts.error(
+      this.i18n.t(invalid ? 'recipeForm.saveRefused' : 'recipeForm.saveFailed'),
+    );
+  }
+
+  /** The control that a refused field came from; null for a field this form doesn't know. */
+  private locate(violation: Violation, sent: Sent): Refusal | null {
+    const { field, code, max } = violation;
+    const [, name, index, part] = FIELD_PATTERN.exec(field) ?? [];
+    const message: TranslationKey =
+      code === 'size' && max
+        ? 'recipeForm.tooLong'
+        : code === 'pattern' && name === 'imageAddress'
+          ? 'recipeForm.photoError'
+          : 'recipeForm.refused';
+    switch (name) {
+      case 'title':
+      case 'category':
+      case 'imageAddress':
+        return {
+          control: name === 'imageAddress' ? 'recipe-photo' : `recipe-${name}`,
+          message,
+          max,
+          holds: () => this.value()[name] === sent.recipe[name],
+        };
+      case 'ingredients':
+      case 'steps': {
+        const rows: readonly (IngredientRow | StepRow)[] = sent[name];
+        // A list that is too long goes wrong at the first row over the limit.
+        const row = rows[Number(index ?? max ?? 0)];
+        if (!row) {
+          return null;
+        }
+        const control =
+          name === 'steps'
+            ? 'step'
+            : part === 'measure'
+              ? 'ing-measure'
+              : 'ing-name';
+        const common = { control: `${control}-${row.key}`, list: name, max };
+        return index === undefined
+          ? {
+              ...common,
+              message:
+                message === 'recipeForm.tooLong'
+                  ? 'recipeForm.tooMany'
+                  : message,
+              holds: () => this.value()[name].length > (max ?? 0),
+            }
+          : {
+              ...common,
+              message,
+              // An edit replaces the row, moving it doesn't.
+              holds: () => (this[name]() as readonly unknown[]).includes(row),
+            };
+      }
+      default:
+        return null;
+    }
+  }
+
+  /** Why food-api refused what this control still holds, for the user. */
+  protected refused(control: string): string | null {
+    return this.explain(this.standing().find((r) => r.control === control));
+  }
+
+  private refusedIn(list: Refusal['list']): string | null {
+    return this.explain(this.standing().find((r) => r.list === list));
+  }
+
+  private explain(refusal: Refusal | undefined): string | null {
+    return refusal
+      ? this.i18n.t(refusal.message, { max: refusal.max ?? '' })
+      : null;
   }
 
   /** The draft brings the form back after the login. */
@@ -612,9 +760,19 @@ export default class RecipeFormPage implements LeavablePage {
   }
 
   private focus(id: string): void {
+    this.focusOn(() => document.getElementById(id));
+  }
+
+  private focusFirstInvalid(): void {
+    this.focusOn(() =>
+      this.host.nativeElement.querySelector<HTMLElement>('form [aria-invalid]'),
+    );
+  }
+
+  private focusOn(find: () => HTMLElement | null): void {
     afterNextRender(
       () => {
-        const el = document.getElementById(id);
+        const el = find();
         el?.focus();
         el?.scrollIntoView({ block: 'nearest' });
       },
@@ -667,8 +825,4 @@ function remember(value: RecipeInput, sent: RecipeInput[] = []): RecipeInput[] {
 function wasSent(stored: MyRecipe, sent: RecipeInput[] = []): boolean {
   const recipe = shape(fromRecipe(stored));
   return sent.some((attempt) => JSON.stringify(attempt) === recipe);
-}
-
-function isNotFound(error: unknown): boolean {
-  return error instanceof HttpErrorResponse && error.status === 404;
 }
