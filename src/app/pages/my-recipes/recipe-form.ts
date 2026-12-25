@@ -121,6 +121,11 @@ const EMPTY: RecipeInput = {
 
 /** A recipe that was never sent to food-api. */
 const NEW: SaveBase = { version: 0 };
+/**
+ * For an edit that doesn't know what it was started from. No stored recipe has
+ * this version, so food-api refuses the edit and the user picks one of the two.
+ */
+const UNKNOWN_VERSION = -1;
 
 /** Create and edit share this form. Without an id it makes a new recipe. */
 @Component({
@@ -593,7 +598,7 @@ export default class RecipeFormPage implements LeavablePage {
     const request =
       creating || !id
         ? this.api.create(value, base.createKey, base.version)
-        : this.api.update(id, value, base.version);
+        : this.api.update(id, value, base.version ?? UNKNOWN_VERSION);
     request.subscribe({
       next: (saved) => {
         this.drafts.clear(this.draftKey());

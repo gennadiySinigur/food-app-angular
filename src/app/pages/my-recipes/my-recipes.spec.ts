@@ -147,7 +147,7 @@ describe('MyRecipesPage', () => {
       });
       TestBed.inject(I18nService).setLanguage('en');
       const http = TestBed.inject(HttpTestingController);
-      const url = `${environment.myRecipesBaseUrl}/my-recipes`;
+      const url = `${environment.myRecipesBaseUrl}/v1/my-recipes`;
       const fixture = TestBed.createComponent(MyRecipesPage);
       const page = fixture.nativeElement as HTMLElement;
       const pass = async (ms: number) => {
@@ -163,7 +163,10 @@ describe('MyRecipesPage', () => {
       expect(page.querySelector('zk-error-state')).toBeNull();
 
       await pass(RETRY_PAUSE_MS);
-      http.expectOne(url).flush([summary(myRecipe('a', 'Apple pie'))]);
+      http.expectOne(url).flush({
+        items: [summary(myRecipe('a', 'Apple pie'))],
+        nextCursor: null,
+      });
       await pass(1);
       expect(page.querySelector('.name')?.textContent).toContain('Apple pie');
       expect(page.textContent).not.toContain('The server is waking up');

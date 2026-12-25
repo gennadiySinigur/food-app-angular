@@ -14,7 +14,7 @@ export interface MyRecipe {
   createdDate?: string | null;
   lastUpdatedDate?: string | null;
   /** Raised by food-api with every change. Sent back with an edit, see MyRecipesService. */
-  version?: number;
+  version: number;
 }
 
 /**

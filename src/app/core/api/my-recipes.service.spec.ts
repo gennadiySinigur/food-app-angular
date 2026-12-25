@@ -6,11 +6,13 @@ import {
 import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
+import { myRecipe, summary } from '../../../testing/my-recipes';
+import type { RecipeSummary } from '../models/recipe';
 import { MyRecipesService } from './my-recipes.service';
 import { RETRY_PAUSE_MS } from './waking-retry';
 
 describe('MyRecipesService', () => {
-  const base = `${environment.myRecipesBaseUrl}/my-recipes`;
+  const base = `${environment.myRecipesBaseUrl}/v1/my-recipes`;
   let api: MyRecipesService;
   let http: HttpTestingController;
   const input = {
@@ -20,6 +22,12 @@ describe('MyRecipesService', () => {
     ingredients: [{ name: 'Water', measure: '1 l' }],
     steps: ['Boil.'],
   };
+
+  /** An answer of food-api with a part of the list. */
+  const part = (titles: string[], nextCursor: string | null = null) => ({
+    items: titles.map((title) => summary(myRecipe(title, title))),
+    nextCursor,
+  });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -33,7 +41,7 @@ describe('MyRecipesService', () => {
 
   it('uses the REST endpoints of food-api', () => {
     api.list().subscribe();
-    http.expectOne({ method: 'GET', url: base }).flush([]);
+    http.expectOne({ method: 'GET', url: base }).flush(part([]));
 
     api.get('a/b').subscribe();
     http.expectOne({ method: 'GET', url: `${base}/a%2Fb` }).flush({});
@@ -65,6 +73,36 @@ describe('MyRecipesService', () => {
     });
   });
 
+  describe('when the list comes in parts', () => {
+    const titles = (done: ReturnType<typeof vi.fn>) =>
+      (done.mock.lastCall![0] as RecipeSummary[]).map(({ title }) => title);
+
+    it('puts them together and gives the whole list once', () => {
+      const done = vi.fn();
+      api.list().subscribe(done);
+      http.expectOne(base).flush(part(['A', 'B'], 'after-B'));
+      http.expectOne(`${base}?cursor=after-B`).flush(part(['C'], 'after_C'));
+      expect(done).not.toHaveBeenCalled();
+      http.expectOne(`${base}?cursor=after_C`).flush(part(['D']));
+
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(titles(done)).toEqual(['A', 'B', 'C', 'D']);
+    });
+
+    it('fails instead of leaving recipes out', () => {
+      const done = vi.fn();
+      const failed = vi.fn();
+      api.list().subscribe({ next: done, error: failed });
+      http.expectOne(base).flush(part(['A'], 'after-A'));
+      http
+        .expectOne(`${base}?cursor=after-A`)
+        .flush(null, { status: 500, statusText: 'Internal Server Error' });
+
+      expect(done).not.toHaveBeenCalled();
+      expect(failed).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('when the waking server cuts a request off', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
@@ -81,7 +119,7 @@ describe('MyRecipesService', () => {
       const done = vi.fn();
       api.list().subscribe(done);
       cutOff('GET', base);
-      http.expectOne({ method: 'GET', url: base }).flush([]);
+      http.expectOne({ method: 'GET', url: base }).flush(part([]));
 
       api.get('1').subscribe(done);
       cutOff('GET', `${base}/1`);

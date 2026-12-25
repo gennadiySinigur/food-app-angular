@@ -48,6 +48,9 @@ export const problem = (status: number, code: string, extra: object = {}) =>
 
 const notFound = () => throwError(() => problem(404, 'recipe_not_found'));
 
+const versionRequired = () =>
+  throwError(() => problem(400, 'version_required'));
+
 /** food-api's answer to a save made from a version that is no longer the stored one. */
 const editedElsewhere = (current: MyRecipe) =>
   throwError(() => problem(409, 'recipe_changed', { current }));
@@ -57,15 +60,18 @@ export function fakeMyRecipes(initial: MyRecipe[] = []): FakeMyRecipes {
   const store = [...initial];
   const byKey = new Map<string, string>();
   let next = 100;
-  /** Like food-api: same content is no change, no version replaces anything. */
+  /** Like food-api: a change needs a version, and the same content is no change. */
   const change = (id: string, input: RecipeInput, version?: number) => {
     const index = store.findIndex((r) => r.id === id);
     const stored = store[index];
-    const { version: current = 0, ...rest } = stored;
+    const { version: current, ...rest } = stored;
+    if (version === undefined) {
+      return versionRequired();
+    }
     if (JSON.stringify({ ...rest, ...input }) === JSON.stringify(rest)) {
       return of(stored);
     }
-    if (version !== undefined && version !== current) {
+    if (version !== current) {
       return editedElsewhere(stored);
     }
     store[index] = { ...input, id, version: current + 1 };
@@ -84,6 +90,9 @@ export function fakeMyRecipes(initial: MyRecipe[] = []): FakeMyRecipes {
         key?: string,
         version?: number,
       ): Observable<MyRecipe> => {
+        if (key && version === undefined) {
+          return versionRequired();
+        }
         const earlier = key && byKey.get(key);
         if (earlier && store.some((r) => r.id === earlier)) {
           return change(earlier, input, version);

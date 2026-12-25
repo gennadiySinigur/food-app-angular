@@ -18,7 +18,7 @@ import MyRecipePage from './my-recipe';
 import MyRecipesPage from './my-recipes';
 import RecipeFormPage from './recipe-form';
 
-const base = `${environment.myRecipesBaseUrl}/my-recipes`;
+const base = `${environment.myRecipesBaseUrl}/v1/my-recipes`;
 
 describe('when the session has ended', () => {
   let client: FakeAuth0Client;
@@ -180,7 +180,7 @@ describe('when the session has ended', () => {
     await open('/my-recipes');
     http()
       .expectOne(base)
-      .flush([myRecipe('7', 'Pancakes')]);
+      .flush({ items: [myRecipe('7', 'Pancakes')], nextCursor: null });
     await settle();
     endSession(client);
     button('Delete')!.click();
