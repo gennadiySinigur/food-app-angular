@@ -13,7 +13,10 @@ const api =
 
 export const config: VercelConfig = {
   framework: 'angular',
-  buildCommand: 'npm run build',
+  // Each API accepts only tokens issued for its own Auth0 audience, so previews
+  // have their own build. Vercel wants a constant here: the shell fills it in.
+  buildCommand:
+    'npm run build:${VERCEL_ENV:-production} && npm run check:audience',
   outputDirectory: 'dist/zest-kitchen/browser',
   rewrites: [
     routes.rewrite('/api/:path*', `${api}/api/:path*`),

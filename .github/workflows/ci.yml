@@ -25,5 +25,12 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Build for previews
+        env:
+          VERCEL_ENV: preview
+        run: npm run build:preview && npm run check:audience
+
       - name: Build
-        run: npm run build
+        env:
+          VERCEL_ENV: production
+        run: npm run build:production && npm run check:audience
